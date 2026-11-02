@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Lock, ArrowRight } from "lucide-react";
+import { Mail, Lock, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { loginSchema, type LoginFormValues } from "@/lib/validators/auth";
 import { PillButton } from "@/components/common/PillButton";
 import { Logo } from "@/components/common/Logo";
@@ -15,13 +15,15 @@ import { toast } from "sonner";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/account/orders";
+  const next = searchParams.get("next");
+  const errorParam = searchParams.get("error");
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -40,8 +42,26 @@ function LoginForm() {
         return;
       }
 
-      toast.success("Welcome back to VIOLA");
-      router.push(next);
+      if (!data.user) {
+        toast.error("Failed to authenticate user.");
+        return;
+      }
+
+      // Check user role from profiles table
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (profile?.role === "admin" || profile?.role === "staff") {
+        toast.success("Welcome back, Administrator");
+        router.push("/admin");
+      } else {
+        toast.success("Welcome back to VIOLA");
+        const target = next && !next.includes("/login") ? next : "/";
+        router.push(target);
+      }
       router.refresh();
     } catch {
       toast.error("Failed to sign in. Please try again.");
@@ -50,19 +70,31 @@ function LoginForm() {
     }
   };
 
+  const handleFillAdmin = () => {
+    setValue("email", "admin@violaaudio.in");
+    setValue("password", "ViolaAdmin2024!");
+    toast.info("Admin demo credentials filled");
+  };
+
   return (
-    <div className="w-full max-w-md bg-[#F3F4F6] rounded-3xl p-8 sm:p-10 border border-[#E5E7EB]">
-      <div className="text-center space-y-2 mb-8">
+    <div className="w-full max-w-md bg-[#F9F7F3] rounded-3xl p-8 sm:p-10 border border-[#EBE5DB] shadow-subtle">
+      <div className="text-center space-y-2 mb-7">
         <Logo size="lg" />
-        <h1 className="text-xl font-medium text-[#111111] pt-2">Welcome Back</h1>
-        <p className="text-xs text-[#6B7280]">
-          Sign in to access your orders, saved addresses, and wishlist.
+        <h1 className="text-xl font-medium text-[#181614] pt-2">Welcome to VIOLA</h1>
+        <p className="text-xs text-[#736E67] max-w-xs mx-auto">
+          Sign in to explore curated acoustic spaces, your audio orders, and executive controls.
         </p>
+
+        {errorParam === "unauthorized" && (
+          <div className="p-2.5 bg-[#FEE2E2] text-[#B91C1C] rounded-xl text-[11px] font-medium mt-2">
+            Administrator privileges required to access that area.
+          </div>
+        )}
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-[#111111] mb-1.5">
+          <label className="block text-xs font-medium text-[#181614] mb-1.5">
             Email Address
           </label>
           <div className="relative">
@@ -71,7 +103,7 @@ function LoginForm() {
               type="email"
               {...register("email")}
               placeholder="name@example.com"
-              className="w-full h-11 pl-11 pr-4 bg-white rounded-full text-xs text-[#111111] border border-[#E5E7EB] focus:outline-none focus:border-[#111111] transition-colors"
+              className="w-full h-11 pl-11 pr-4 bg-white rounded-full text-xs text-[#181614] border border-[#E5DFD3] focus:outline-none focus:border-[#C9A227] transition-colors"
             />
           </div>
           {errors.email && (
@@ -81,12 +113,12 @@ function LoginForm() {
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-xs font-medium text-[#111111]">
+            <label className="block text-xs font-medium text-[#181614]">
               Password
             </label>
             <Link
               href="/forgot-password"
-              className="text-[11px] text-[#6B7280] hover:text-[#111111] transition-colors"
+              className="text-[11px] text-[#736E67] hover:text-[#181614] transition-colors"
             >
               Forgot Password?
             </Link>
@@ -97,7 +129,7 @@ function LoginForm() {
               type="password"
               {...register("password")}
               placeholder="••••••••"
-              className="w-full h-11 pl-11 pr-4 bg-white rounded-full text-xs text-[#111111] border border-[#E5E7EB] focus:outline-none focus:border-[#111111] transition-colors"
+              className="w-full h-11 pl-11 pr-4 bg-white rounded-full text-xs text-[#181614] border border-[#E5DFD3] focus:outline-none focus:border-[#C9A227] transition-colors"
             />
           </div>
           {errors.password && (
@@ -119,9 +151,30 @@ function LoginForm() {
         </div>
       </form>
 
-      <div className="text-center pt-6 mt-6 border-t border-[#E5E7EB] text-xs text-[#6B7280]">
+      {/* Demo Credentials Quick Switcher */}
+      <div className="mt-6 pt-5 border-t border-[#EBE5DB]">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[11px] uppercase tracking-wider text-[#736E67] font-medium flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-gold" />
+            Quick Demo Access
+          </span>
+          <button
+            type="button"
+            onClick={handleFillAdmin}
+            className="text-[11px] text-[#C9A227] hover:underline font-medium inline-flex items-center gap-1"
+          >
+            <ShieldCheck className="w-3 h-3" />
+            Fill Admin Credentials
+          </button>
+        </div>
+        <p className="text-[11px] text-[#9CA3AF] leading-relaxed">
+          Admin account redirects automatically to <code className="bg-white px-1.5 py-0.5 rounded border border-[#EBE5DB] text-[#181614]">/admin</code>, while customer accounts proceed to the luxury storefront.
+        </p>
+      </div>
+
+      <div className="text-center pt-5 mt-5 border-t border-[#EBE5DB] text-xs text-[#736E67]">
         Don't have an account?{" "}
-        <Link href="/signup" className="font-semibold text-[#111111] hover:underline">
+        <Link href="/signup" className="font-semibold text-[#181614] hover:underline">
           Create an Account
         </Link>
       </div>
@@ -131,8 +184,8 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
-      <Suspense fallback={<div className="text-xs text-[#6B7280]">Loading...</div>}>
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-white">
+      <Suspense fallback={<div className="text-xs text-[#736E67]">Loading...</div>}>
         <LoginForm />
       </Suspense>
     </div>

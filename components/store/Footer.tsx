@@ -5,14 +5,14 @@ import { Logo } from "@/components/common/Logo";
 
 export function Footer() {
   return (
-    <footer className="w-full bg-[#F3F4F6] border-t border-[#E5E7EB] py-10 mt-auto">
+    <footer className="w-full bg-[#F8F6F2] border-t border-[#EBE5DB] py-10 mt-auto">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* Six blocks in one row on desktop, 2-col on mobile */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 pb-8 border-b border-[#E5E7EB]">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 pb-8 border-b border-[#EBE5DB]">
           {/* 1. Brand Block */}
           <div className="col-span-2 sm:col-span-1 lg:col-span-1 space-y-3">
             <Logo size="md" />
-            <p className="text-[12px] text-[#6B7280] leading-relaxed">
+            <p className="text-[12px] text-[#736E67] leading-relaxed">
               Premium Audio.
               <br />
               For a More Meaningful Everyday.
@@ -21,7 +21,7 @@ export function Footer() {
 
           {/* 2. Shop Links */}
           <div className="space-y-2.5">
-            <h4 className="text-[13px] font-semibold text-[#111111]">
+            <h4 className="text-[13px] font-semibold text-[#181614]">
               Shop
             </h4>
             <ul className="space-y-1.5 text-[12px] text-[#6B7280]">

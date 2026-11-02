@@ -152,7 +152,7 @@ export function Header() {
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
                   placeholder="Search for products, brands..."
-                  className="w-full h-9 pl-9 pr-3.5 bg-[#F3F4F6] border border-transparent rounded-full text-xs text-[#111111] placeholder:text-[#9CA3AF] focus:bg-white focus:border-[#E5E7EB] focus:outline-none transition-all"
+                  className="w-full h-9 pl-9 pr-3.5 bg-[#F8F6F2] border border-[#EBE5DB] rounded-full text-xs text-[#181614] placeholder:text-[#9CA3AF] focus:bg-white focus:border-[#C9A227] focus:outline-none transition-all"
                 />
               </div>
 

@@ -69,7 +69,7 @@ export function ProductCard({
   return (
     <div
       className={cn(
-        "group relative bg-[#F3F4F6] rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-subtle",
+        "group relative bg-[#F9F7F3] rounded-2xl p-5 flex flex-col justify-between border border-[#EBE5DB] transition-all duration-200 hover:border-[#D8D0C0] hover:shadow-subtle",
         className
       )}
     >

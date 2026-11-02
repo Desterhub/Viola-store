@@ -4,34 +4,34 @@
 
 @layer base {
   :root {
-    /* shadcn complete token set */
-    --background: 0 0% 100%;             /* #FFFFFF */
-    --foreground: 0 0% 6.7%;             /* #111111 */
+    /* Luxury Audio Warm White Palette Tokens */
+    --background: 0 0% 100%;             /* #FFFFFF base */
+    --foreground: 30 10% 9%;             /* #181614 warm deep charcoal */
 
-    --card: 220 14.3% 95.9%;             /* #F3F4F6 */
-    --card-foreground: 0 0% 6.7%;
+    --card: 38 30% 96.5%;                /* #F9F7F3 warm alabaster */
+    --card-foreground: 30 10% 9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 6.7%;
+    --popover-foreground: 30 10% 9%;
 
-    --primary: 0 0% 6.7%;                /* #111111 */
-    --primary-foreground: 0 0% 100%;     /* #FFFFFF */
+    --primary: 30 10% 9%;                /* #181614 */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14.3% 95.9%;
-    --secondary-foreground: 0 0% 6.7%;
+    --secondary: 40 24% 93%;             /* #F3EFE7 warm sand */
+    --secondary-foreground: 30 10% 9%;
 
-    --muted: 220 8.9% 46.1%;             /* #6B7280 */
-    --muted-foreground: 220 8.9% 46.1%;
+    --muted: 35 8% 44%;                  /* #736E67 warm stone */
+    --muted-foreground: 35 8% 44%;
 
-    --accent: 220 14.3% 95.9%;
-    --accent-foreground: 0 0% 6.7%;
+    --accent: 38 28% 95%;                /* #F6F3ED */
+    --accent-foreground: 30 10% 9%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 220 13% 91%;               /* #E5E7EB */
-    --input: 220 13% 91%;
-    --ring: 0 0% 6.7%;
+    --border: 38 18% 89%;                /* #EBE5DB cashmere border */
+    --input: 38 18% 89%;
+    --ring: 45 68% 47%;
 
     --radius: 1rem;                      /* 16px */
 

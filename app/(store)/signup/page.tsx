@@ -55,12 +55,12 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-[#F3F4F6] rounded-3xl p-8 sm:p-10 border border-[#E5E7EB]">
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12 bg-white">
+      <div className="w-full max-w-md bg-[#F9F7F3] rounded-3xl p-8 sm:p-10 border border-[#EBE5DB] shadow-subtle">
         <div className="text-center space-y-2 mb-8">
           <Logo size="lg" />
-          <h1 className="text-xl font-medium text-[#111111] pt-2">Join VIOLA</h1>
-          <p className="text-xs text-[#6B7280]">
+          <h1 className="text-xl font-medium text-[#181614] pt-2">Join VIOLA</h1>
+          <p className="text-xs text-[#736E67]">
             Experience the finest in audio engineering and craftsmanship.
           </p>
         </div>

@@ -37,35 +37,73 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // Protect /account routes
-  if (pathname.startsWith("/account")) {
+  // Allow static assets and public APIs
+  const isAuthRoute =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/forgot-password" ||
+    pathname === "/admin/login";
+
+  const isPublicApi = pathname.startsWith("/api") || pathname.startsWith("/auth");
+
+  // 1. If user is logged in and visits an auth page (login/signup)
+  if (user && isAuthRoute) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const target =
+      profile?.role === "admin" || profile?.role === "staff" ? "/admin" : "/";
+    const url = request.nextUrl.clone();
+    url.pathname = target;
+    return NextResponse.redirect(url);
+  }
+
+  // 2. If user is NOT logged in and tries to access anything other than auth pages or public APIs
+  if (!user && !isAuthRoute && !isPublicApi) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    if (pathname !== "/") {
+      url.searchParams.set("next", pathname);
+    }
+    return NextResponse.redirect(url);
+  }
+
+  // 3. If user IS logged in and visits the root "/" URL
+  if (user && pathname === "/") {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profile?.role === "admin" || profile?.role === "staff") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin";
+      return NextResponse.redirect(url);
+    }
+  }
+
+  // 4. Protect /admin routes (except /admin/login)
+  if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       url.searchParams.set("next", pathname);
       return NextResponse.redirect(url);
     }
-  }
 
-  // Protect /admin routes (except /admin/login)
-  if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/admin/login";
-      url.searchParams.set("next", pathname);
-      return NextResponse.redirect(url);
-    }
-
-    // Role check from profiles
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, is_blocked")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
     if (!profile || profile.is_blocked || !["admin", "staff"].includes(profile.role)) {
       const url = request.nextUrl.clone();
-      url.pathname = "/admin/login";
+      url.pathname = "/login";
       url.searchParams.set("error", "unauthorized");
       return NextResponse.redirect(url);
     }

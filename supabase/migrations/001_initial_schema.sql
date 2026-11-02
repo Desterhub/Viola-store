@@ -88,7 +88,7 @@ CREATE OR REPLACE FUNCTION enforce_profile_role_update()
 RETURNS TRIGGER AS $$
 BEGIN
     IF (NEW.role IS DISTINCT FROM OLD.role OR NEW.is_blocked IS DISTINCT FROM OLD.is_blocked) THEN
-        IF NOT is_admin() THEN
+        IF auth.uid() IS NOT NULL AND NOT is_admin() THEN
             RAISE EXCEPTION 'Only administrators can update profile roles or block status';
         END IF;
     END IF;

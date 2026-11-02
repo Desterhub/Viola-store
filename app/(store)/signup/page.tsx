@@ -75,8 +75,8 @@ export default function SignupPage() {
               <input
                 type="text"
                 {...register("fullName")}
-                placeholder="Rahul Mehta"
-                className="w-full h-11 pl-11 pr-4 bg-white rounded-full text-xs text-[#111111] border border-[#E5E7EB] focus:outline-none focus:border-[#111111] transition-colors"
+                placeholder="Your Full Name"
+                className="w-full h-11 pl-11 pr-4 bg-white rounded-full text-xs text-[#181614] border border-[#E5DFD3] focus:outline-none focus:border-[#C9A227] transition-colors"
               />
             </div>
             {errors.fullName && (

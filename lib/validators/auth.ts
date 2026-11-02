@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  username: z.string().min(2, "Please enter your username"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
@@ -21,7 +21,7 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const adminLoginSchema = z.object({
-  email: z.string().email("Please enter a valid admin email address"),
+  username: z.string().min(2, "Please enter your admin username"),
   password: z.string().min(6, "Please enter your password"),
 });
 

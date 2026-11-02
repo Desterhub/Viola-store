@@ -96,8 +96,8 @@ export default function ContactPage() {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Rahul Mehta"
-                  className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-[#111111] focus:border-[#111111] focus:outline-none"
+                  placeholder="Your Name"
+                  className="w-full h-10 px-3.5 bg-white border border-[#EBE5DB] rounded-xl text-[#181614] focus:border-[#C9A227] focus:outline-none"
                 />
               </div>
 

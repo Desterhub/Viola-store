@@ -37,17 +37,18 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // Allow static assets and public APIs
+  // Allow static assets, public APIs, and auth recovery
   const isAuthRoute =
     pathname === "/login" ||
     pathname === "/signup" ||
     pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
     pathname === "/admin/login";
 
   const isPublicApi = pathname.startsWith("/api") || pathname.startsWith("/auth");
 
-  // 1. If user is logged in and visits an auth page (login/signup)
-  if (user && isAuthRoute) {
+  // 1. If user is logged in and visits an auth page (login/signup), redirect away UNLESS on reset-password
+  if (user && isAuthRoute && pathname !== "/reset-password") {
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")

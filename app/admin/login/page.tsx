@@ -2,64 +2,51 @@
 
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Lock, ShieldCheck, ArrowRight } from "lucide-react";
-import { adminLoginSchema, type AdminLoginFormValues } from "@/lib/validators/auth";
+import { User, Lock, ShieldCheck, ArrowRight, AlertCircle } from "lucide-react";
 import { PillButton } from "@/components/common/PillButton";
 import { Logo } from "@/components/common/Logo";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/admin/dashboard";
+  const next = searchParams.get("next") || "/admin";
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const supabase = createClient();
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<AdminLoginFormValues>({
-    resolver: zodResolver(adminLoginSchema),
-  });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
 
-  const onSubmit = async (values: AdminLoginFormValues) => {
+    if (!username.trim() || !password) {
+      setErrorMsg("Please enter both username and password.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: values.email,
-        password: values.password,
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
+        }),
       });
 
-      if (error) {
-        toast.error(error.message);
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        setErrorMsg(data.error || "Invalid username or password.");
+        toast.error(data.error || "Authentication failed.");
         return;
       }
 
-      if (!data.user) {
-        toast.error("Authentication failed");
-        return;
-      }
-
-      // Check user role from profiles table
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("role, is_blocked")
-        .eq("id", data.user.id)
-        .single();
-
-      if (profileError || !profile || !["admin", "staff"].includes(profile.role)) {
-        await supabase.auth.signOut();
-        toast.error("Access denied. Admin or Staff credentials required.");
-        return;
-      }
-
-      if (profile.is_blocked) {
-        await supabase.auth.signOut();
-        toast.error("This account has been deactivated.");
+      if (data.role !== "admin" && data.role !== "staff") {
+        setErrorMsg("Access denied. Administrator privileges required.");
+        toast.error("Access denied. Admin credentials required.");
         return;
       }
 
@@ -67,57 +54,65 @@ function AdminLoginForm() {
       router.push(next);
       router.refresh();
     } catch {
-      toast.error("An error occurred during authentication.");
+      setErrorMsg("An error occurred during authentication.");
+      toast.error("Authentication failed. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-md bg-white rounded-3xl p-8 sm:p-10 border border-[#E5E7EB] shadow-subtle">
+    <div className="w-full max-w-md bg-white rounded-3xl p-8 sm:p-10 border border-[#EBE5DB] shadow-subtle">
       <div className="text-center space-y-2 mb-8">
         <Logo size="lg" />
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#F3F4F6] text-[#111111] rounded-full text-xs font-medium mt-3">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#F9F7F3] text-[#181614] rounded-full text-xs font-medium mt-3 border border-[#EBE5DB]">
           <ShieldCheck className="w-3.5 h-3.5 text-gold" />
           <span>Store Administration Portal</span>
         </div>
+
+        {errorMsg && (
+          <div className="p-3 bg-[#FEE2E2] text-[#B91C1C] rounded-xl text-xs flex items-center gap-2 text-left mt-3">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-[#111111] mb-1.5">
-            Admin Email
+          <label className="block text-xs font-medium text-[#181614] mb-1.5">
+            Admin Username
           </label>
           <div className="relative">
-            <Mail className="absolute left-4 top-3.5 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.5} />
+            <User className="absolute left-4 top-3.5 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.5} />
             <input
-              type="email"
-              {...register("email")}
-              placeholder="admin@violaaudio.in"
-              className="w-full h-11 pl-11 pr-4 bg-[#F3F4F6] rounded-full text-xs text-[#111111] border border-transparent focus:bg-white focus:border-[#111111] focus:outline-none transition-all"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Enter admin username"
+              required
+              autoCapitalize="none"
+              autoCorrect="off"
+              className="w-full h-11 pl-11 pr-4 bg-[#F9F7F3] rounded-full text-xs text-[#181614] border border-[#EBE5DB] focus:bg-white focus:border-[#C9A227] focus:outline-none transition-all"
             />
           </div>
-          {errors.email && (
-            <p className="text-[11px] text-[#DC2626] mt-1 pl-3">{errors.email.message}</p>
-          )}
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#111111] mb-1.5">
+          <label className="block text-xs font-medium text-[#181614] mb-1.5">
             Password
           </label>
           <div className="relative">
             <Lock className="absolute left-4 top-3.5 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.5} />
             <input
               type="password"
-              {...register("password")}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full h-11 pl-11 pr-4 bg-[#F3F4F6] rounded-full text-xs text-[#111111] border border-transparent focus:bg-white focus:border-[#111111] focus:outline-none transition-all"
+              required
+              className="w-full h-11 pl-11 pr-4 bg-[#F9F7F3] rounded-full text-xs text-[#181614] border border-[#EBE5DB] focus:bg-white focus:border-[#C9A227] focus:outline-none transition-all"
             />
           </div>
-          {errors.password && (
-            <p className="text-[11px] text-[#DC2626] mt-1 pl-3">{errors.password.message}</p>
-          )}
         </div>
 
         <div className="pt-2">
@@ -134,7 +129,7 @@ function AdminLoginForm() {
         </div>
       </form>
 
-      <div className="mt-8 pt-6 border-t border-[#E5E7EB] text-center">
+      <div className="mt-8 pt-6 border-t border-[#EBE5DB] text-center">
         <p className="text-[11px] text-[#9CA3AF]">
           Authorized personnel only. All access attempts are logged.
         </p>
@@ -145,8 +140,8 @@ function AdminLoginForm() {
 
 export default function AdminLoginPage() {
   return (
-    <div className="min-h-screen bg-[#F3F4F6] flex flex-col items-center justify-center p-4">
-      <Suspense fallback={<div className="text-xs text-[#6B7280]">Loading...</div>}>
+    <div className="min-h-screen bg-[#F8F6F2] flex flex-col items-center justify-center p-4">
+      <Suspense fallback={<div className="text-xs text-[#736E67]">Loading...</div>}>
         <AdminLoginForm />
       </Suspense>
     </div>

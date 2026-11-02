@@ -226,8 +226,8 @@ export default function CheckoutPage() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Rahul Mehta"
-                  className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  placeholder="Enter full name"
+                  className="w-full h-10 px-3.5 bg-white border border-[#EBE5DB] rounded-xl text-xs text-[#181614] focus:border-[#C9A227] focus:outline-none"
                 />
               </div>
 

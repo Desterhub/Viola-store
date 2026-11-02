@@ -1,37 +1,87 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { User, Mail, Phone, Lock, Shield } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 export default function ProfilePage() {
-  const [name, setName] = useState("Rahul Mehta");
-  const [email, setEmail] = useState("rahul.mehta@example.com");
-  const [phone, setPhone] = useState("+91 98765 43210");
-  const [saved, setSaved] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const supabase = createClient();
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    async function fetchUserProfile() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          setEmail(user.email || "");
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("full_name, phone")
+            .eq("id", user.id)
+            .maybeSingle();
+
+          if (profile) {
+            setName(profile.full_name || "");
+            setPhone(profile.phone || "");
+          }
+        }
+      } catch (err) {
+        // Fallback
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchUserProfile();
+  }, [supabase]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    toast.success("Profile updated successfully");
-    setTimeout(() => setSaved(false), 2000);
+    setSaving(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: name.trim(),
+          phone: phone.trim(),
+        })
+        .eq("id", user.id);
+
+      if (error) throw error;
+      toast.success("Profile updated successfully");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update profile");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return <div className="p-8 text-xs text-[#736E67]">Loading profile...</div>;
+  }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-medium text-[#111111]">
+        <h1 className="text-2xl sm:text-3xl font-medium text-[#181614]">
           My Profile
         </h1>
-        <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
+        <p className="text-xs sm:text-sm text-[#736E67] mt-1">
           Manage your personal details and account preferences.
         </p>
       </div>
 
-      <div className="bg-[#F3F4F6] rounded-2xl p-6 sm:p-8 max-w-2xl">
+      <div className="bg-[#F9F7F3] rounded-3xl p-6 sm:p-8 max-w-2xl border border-[#EBE5DB]">
         <form onSubmit={handleSave} className="space-y-5 text-xs sm:text-sm">
           <div>
-            <label className="block text-xs font-medium text-[#4B5563] mb-1.5">
+            <label className="block text-xs font-medium text-[#181614] mb-1.5">
               Full Name
             </label>
             <div className="relative">
@@ -40,13 +90,14 @@ export default function ProfilePage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full h-11 pl-10 pr-4 bg-white border border-[#E5E7EB] rounded-xl text-[#111111] focus:border-[#111111] focus:outline-none"
+                placeholder="Enter your full name"
+                className="w-full h-11 pl-10 pr-4 bg-white border border-[#EBE5DB] rounded-xl text-[#181614] focus:border-[#C9A227] focus:outline-none transition-colors"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#4B5563] mb-1.5">
+            <label className="block text-xs font-medium text-[#181614] mb-1.5">
               Email Address
             </label>
             <div className="relative">
@@ -54,14 +105,17 @@ export default function ProfilePage() {
               <input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-11 pl-10 pr-4 bg-white border border-[#E5E7EB] rounded-xl text-[#111111] focus:border-[#111111] focus:outline-none"
+                disabled
+                className="w-full h-11 pl-10 pr-4 bg-[#F3EFE7] border border-[#EBE5DB] rounded-xl text-[#736E67] cursor-not-allowed"
               />
             </div>
+            <p className="text-[11px] text-[#9CA3AF] mt-1 pl-1">
+              Registered email associated with your authentication.
+            </p>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#4B5563] mb-1.5">
+            <label className="block text-xs font-medium text-[#181614] mb-1.5">
               Phone Number
             </label>
             <div className="relative">
@@ -70,7 +124,8 @@ export default function ProfilePage() {
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full h-11 pl-10 pr-4 bg-white border border-[#E5E7EB] rounded-xl text-[#111111] focus:border-[#111111] focus:outline-none"
+                placeholder="e.g. +91 98765 43210"
+                className="w-full h-11 pl-10 pr-4 bg-white border border-[#EBE5DB] rounded-xl text-[#181614] focus:border-[#C9A227] focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -78,9 +133,10 @@ export default function ProfilePage() {
           <div className="pt-2">
             <button
               type="submit"
-              className="h-10 px-6 bg-[#111111] text-white hover:bg-[#222222] rounded-full text-xs font-medium transition-all"
+              disabled={saving}
+              className="h-10 px-6 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium transition-all disabled:opacity-50"
             >
-              Save Changes
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

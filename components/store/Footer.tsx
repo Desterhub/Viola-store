@@ -1,0 +1,208 @@
+import React from "react";
+import Link from "next/link";
+import { Mail, Phone, MapPin, Instagram, Youtube, Facebook } from "lucide-react";
+import { Logo } from "@/components/common/Logo";
+
+export function Footer() {
+  return (
+    <footer className="w-full bg-[#F3F4F6] border-t border-[#E5E7EB] py-10 mt-auto">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
+        {/* Six blocks in one row on desktop, 2-col on mobile */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 pb-8 border-b border-[#E5E7EB]">
+          {/* 1. Brand Block */}
+          <div className="col-span-2 sm:col-span-1 lg:col-span-1 space-y-3">
+            <Logo size="md" />
+            <p className="text-[12px] text-[#6B7280] leading-relaxed">
+              Premium Audio.
+              <br />
+              For a More Meaningful Everyday.
+            </p>
+          </div>
+
+          {/* 2. Shop Links */}
+          <div className="space-y-2.5">
+            <h4 className="text-[13px] font-semibold text-[#111111]">
+              Shop
+            </h4>
+            <ul className="space-y-1.5 text-[12px] text-[#6B7280]">
+              <li>
+                <Link href="/shop/amplifiers" className="hover:text-[#111111] transition-colors">
+                  Amplifiers
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop/turntables" className="hover:text-[#111111] transition-colors">
+                  Turntables
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop/speakers" className="hover:text-[#111111] transition-colors">
+                  Speakers
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop/woofers" className="hover:text-[#111111] transition-colors">
+                  Woofers
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop/subwoofers" className="hover:text-[#111111] transition-colors">
+                  Subwoofers
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* 3. Support Links */}
+          <div className="space-y-2.5">
+            <h4 className="text-[13px] font-semibold text-[#111111]">
+              Support
+            </h4>
+            <ul className="space-y-1.5 text-[12px] text-[#6B7280]">
+              <li>
+                <Link href="/faqs" className="hover:text-[#111111] transition-colors">
+                  FAQs
+                </Link>
+              </li>
+              <li>
+                <Link href="/shipping" className="hover:text-[#111111] transition-colors">
+                  Shipping & Delivery
+                </Link>
+              </li>
+              <li>
+                <Link href="/returns" className="hover:text-[#111111] transition-colors">
+                  Returns & Refunds
+                </Link>
+              </li>
+              <li>
+                <Link href="/warranty" className="hover:text-[#111111] transition-colors">
+                  Warranty
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-[#111111] transition-colors">
+                  Contact Us
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* 4. About Links (Includes Blogs) */}
+          <div className="space-y-2.5">
+            <h4 className="text-[13px] font-semibold text-[#111111]">
+              About
+            </h4>
+            <ul className="space-y-1.5 text-[12px] text-[#6B7280]">
+              <li>
+                <Link href="/about" className="hover:text-[#111111] transition-colors">
+                  Our Story
+                </Link>
+              </li>
+              <li>
+                <Link href="/brands" className="hover:text-[#111111] transition-colors">
+                  Brands
+                </Link>
+              </li>
+              <li>
+                <Link href="/blogs" className="hover:text-[#111111] transition-colors">
+                  Blogs
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-[#111111] transition-colors">
+                  Terms & Conditions
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-[#111111] transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* 5. Get in Touch */}
+          <div className="space-y-2.5">
+            <h4 className="text-[13px] font-semibold text-[#111111]">
+              Get in Touch
+            </h4>
+            <ul className="space-y-2 text-[12px] text-[#6B7280]">
+              <li className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#111111] shrink-0" strokeWidth={1.25} />
+                <a
+                  href="mailto:support@violaaudio.in"
+                  className="hover:text-[#111111] transition-colors truncate"
+                >
+                  support@violaaudio.in
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <Phone className="w-3.5 h-3.5 text-[#111111] shrink-0" strokeWidth={1.25} />
+                <a
+                  href="tel:+919876543210"
+                  className="hover:text-[#111111] transition-colors"
+                >
+                  +91 98765 43210
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#111111] shrink-0 mt-0.5" strokeWidth={1.25} />
+                <span>Mumbai, India</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* 6. Follow Us */}
+          <div className="space-y-2.5">
+            <h4 className="text-[13px] font-semibold text-[#111111]">
+              Follow Us
+            </h4>
+            <div className="flex items-center gap-3 pt-1">
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1 text-[#111111] hover:text-gold transition-colors"
+                aria-label="Instagram"
+              >
+                <Instagram className="w-4 h-4" strokeWidth={1.25} />
+              </a>
+              <a
+                href="https://youtube.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1 text-[#111111] hover:text-gold transition-colors"
+                aria-label="YouTube"
+              >
+                <Youtube className="w-4 h-4" strokeWidth={1.25} />
+              </a>
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1 text-[#111111] hover:text-gold transition-colors"
+                aria-label="Facebook"
+              >
+                <Facebook className="w-4 h-4" strokeWidth={1.25} />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom copyright */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#9CA3AF] gap-3">
+          <p>© {new Date().getFullYear()} VIOLA Audio. All rights reserved.</p>
+          <div className="flex gap-4">
+            <Link href="/terms" className="hover:text-[#6B7280]">
+              Terms of Service
+            </Link>
+            <span>•</span>
+            <Link href="/privacy" className="hover:text-[#6B7280]">
+              Privacy Policy
+            </Link>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

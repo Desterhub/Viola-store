@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* shadcn complete token set */
+    --background: 0 0% 100%;             /* #FFFFFF */
+    --foreground: 0 0% 6.7%;             /* #111111 */
+
+    --card: 220 14.3% 95.9%;             /* #F3F4F6 */
+    --card-foreground: 0 0% 6.7%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 6.7%;
+
+    --primary: 0 0% 6.7%;                /* #111111 */
+    --primary-foreground: 0 0% 100%;     /* #FFFFFF */
+
+    --secondary: 220 14.3% 95.9%;
+    --secondary-foreground: 0 0% 6.7%;
+
+    --muted: 220 8.9% 46.1%;             /* #6B7280 */
+    --muted-foreground: 220 8.9% 46.1%;
+
+    --accent: 220 14.3% 95.9%;
+    --accent-foreground: 0 0% 6.7%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 220 13% 91%;               /* #E5E7EB */
+    --input: 220 13% 91%;
+    --ring: 0 0% 6.7%;
+
+    --radius: 1rem;                      /* 16px */
+
+    /* VIOLA custom variables */
+    --gold: 45 68% 47%;                  /* #C9A227 */
+    --gold-foreground: 0 0% 100%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased font-sans;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Accessible visible focus ring */
+  *:focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Section title with subtle gold underline */
+  .section-heading-wrapper {
+    @apply flex flex-col items-center justify-center text-center;
+  }
+
+  .section-gold-underline {
+    @apply h-[2px] w-10 bg-gold mt-2.5 rounded-full;
+  }
+
+  /* Custom subtle scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #E5E7EB;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #D1D5DB;
+  }
+}

@@ -30,23 +30,30 @@ export default function SignupPage() {
   const onSubmit = async (values: SignupFormValues) => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: values.email,
-        password: values.password,
-        options: {
-          data: {
-            full_name: values.fullName,
-            phone: values.phone || "",
-          },
-        },
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: values.fullName,
+          email: values.email,
+          phone: values.phone,
+          password: values.password,
+        }),
       });
 
-      if (error) {
-        toast.error(error.message);
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        toast.error(data.error || "Failed to create account.");
         return;
       }
 
-      toast.success("Account created successfully!");
+      // Synchronize session with browser client
+      if (data.session) {
+        await supabase.auth.setSession(data.session);
+      }
+
+      toast.success("Account created successfully! Welcome to VIOLA.");
       router.push("/account/orders");
       router.refresh();
     } catch {

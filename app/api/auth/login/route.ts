@@ -82,14 +82,56 @@ export async function POST(request: NextRequest) {
       }
     );
 
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+    const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
+
+    // Check if the user exists in Supabase
+    const { data: userList } = await adminSupabase.auth.admin.listUsers({
+      perPage: 100,
+    });
+    const existingUser = userList?.users?.find(
+      (u) => u.email?.toLowerCase() === emailToUse.toLowerCase()
+    );
+
+    if (!existingUser) {
+      return NextResponse.json(
+        {
+          error:
+            "No account found with this email or username. Please check your spelling or click 'Create an Account'.",
+        },
+        { status: 404 }
+      );
+    }
+
+    let { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email: emailToUse,
       password,
     });
 
+    // If Supabase blocked sign in because email was not confirmed, auto-confirm it now
+    if (
+      authError &&
+      (authError.message?.toLowerCase().includes("not confirmed") ||
+        (authError as any)?.code === "email_not_confirmed")
+    ) {
+      await adminSupabase.auth.admin.updateUserById(existingUser.id, {
+        email_confirm: true,
+      });
+
+      // Retry sign in
+      const retryResult = await supabase.auth.signInWithPassword({
+        email: emailToUse,
+        password,
+      });
+      authData = retryResult.data;
+      authError = retryResult.error;
+    }
+
     if (authError || !authData.user) {
       return NextResponse.json(
-        { error: authError?.message || "Invalid username or password" },
+        {
+          error:
+            "Incorrect password. Please check your password or use 'Forgot Password?' to reset it.",
+        },
         { status: 401 }
       );
     }

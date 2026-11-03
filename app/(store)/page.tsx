@@ -367,7 +367,7 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {LISTENING_SPACES.map((space) => {
             const Icon = space.icon;
             return (
@@ -376,70 +376,68 @@ export default async function HomePage() {
                 className="group bg-[#F9F7F3] rounded-2xl overflow-hidden border border-[#EBE5DB] flex flex-col justify-between hover:border-[#D8D0C0] hover:shadow-subtle transition-all duration-300"
               >
                 <div>
-                  {/* Compact Visual Space Image Header */}
-                  <div className="relative h-28 sm:h-36 w-full overflow-hidden bg-[#181614]">
+                  {/* Square-Vibe Visual Space Image Header */}
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#181614]">
                     <Image
                       src={space.image}
                       alt={space.title}
                       fill
-                      sizes="(max-width: 768px) 100vw, 600px"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
                       className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
 
                     {/* Floating Badges */}
                     <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
-                      <div className="w-7 h-7 rounded-lg bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
+                      <div className="w-7 h-7 rounded-lg bg-black/45 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
                         <Icon className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />
                       </div>
-                      <span className="px-2 py-0.5 bg-black/55 backdrop-blur-md text-white/95 border border-white/20 rounded-full text-[10px] font-medium tracking-wide">
+                      <span className="px-2 py-0.5 bg-black/60 backdrop-blur-md text-white/95 border border-white/20 rounded-full text-[10px] font-medium tracking-wide">
                         {space.roomSize}
                       </span>
                     </div>
 
                     {/* Bottom Title on Image */}
                     <div className="absolute bottom-2.5 left-2.5 right-2.5">
-                      <h3 className="text-sm sm:text-base font-medium text-white drop-shadow-sm">
+                      <h3 className="text-sm font-medium text-white drop-shadow-sm leading-tight">
                         {space.title}
                       </h3>
-                      <p className="text-[10px] sm:text-[11px] text-white/80 line-clamp-1 mt-0.5 font-light">
+                      <p className="text-[10px] text-white/80 line-clamp-1 mt-0.5 font-light">
                         {space.tagline}
                       </p>
                     </div>
                   </div>
 
                   {/* Structured Specifications & Placement Guide */}
-                  <div className="p-3.5 sm:p-4">
-                    <div className="space-y-2 text-xs text-[#181614]">
-                      <div className="flex items-start gap-2">
-                        <Sliders className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
-                        <div>
-                          <span className="font-medium text-[#736E67]">Acoustic Placement: </span>
-                          <span className="text-[#181614] leading-relaxed text-[11px] sm:text-xs">{space.placement}</span>
-                        </div>
+                  <div className="p-3.5 space-y-2.5 text-xs text-[#181614]">
+                    <div className="flex items-start gap-2">
+                      <Sliders className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
+                      <div>
+                        <span className="font-medium text-[#736E67] text-[11px]">Placement: </span>
+                        <span className="text-[#181614] leading-relaxed text-[11px] line-clamp-3">{space.placement}</span>
                       </div>
+                    </div>
 
-                      <div className="flex items-start gap-2">
-                        <Sparkles className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
-                        <div>
-                          <span className="font-medium text-[#736E67]">Recommended Synergy: </span>
-                          <span className="text-[#181614] font-medium text-[11px] sm:text-xs">{space.recommendedGear}</span>
-                        </div>
+                    <div className="flex items-start gap-2">
+                      <Sparkles className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
+                      <div>
+                        <span className="font-medium text-[#736E67] text-[11px]">Synergy: </span>
+                        <span className="text-[#181614] font-medium text-[11px] line-clamp-2">{space.recommendedGear}</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Bottom Bar: Synergy & Explore CTA */}
-                <div className="px-3.5 sm:px-4 pb-3.5 pt-0 flex items-center justify-between mt-auto">
-                  <span className="text-[10px] sm:text-[11px] text-[#736E67] italic font-serif">
+                <div className="px-3.5 pb-3.5 pt-2 border-t border-[#EBE5DB]/60 flex items-center justify-between mt-auto gap-2">
+                  <span className="text-[10px] text-[#736E67] italic font-serif truncate">
                     {space.synergy}
                   </span>
                   <Link
                     href={`/shop/${space.categorySlug}?${space.filterParam}`}
-                    className="h-7 px-3 bg-[#181614] text-white hover:bg-black rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-all shadow-sm hover:scale-[1.02]"
+                    className="h-7 px-3 bg-[#181614] text-white hover:bg-black rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-all shadow-xs hover:scale-102 shrink-0"
                   >
-                    <span>Explore Space</span>
+                    <span>Explore</span>
                     <span className="text-xs">→</span>
                   </Link>
                 </div>
@@ -472,8 +470,8 @@ export default async function HomePage() {
               className="group bg-[#F9F7F3] rounded-2xl overflow-hidden border border-[#EBE5DB] flex flex-col justify-between hover:bg-[#F5F1E8] hover:border-[#D8D0C0] transition-all duration-300"
             >
               <div>
-                {/* Compact Visual Engineering Innovation Photo */}
-                <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-[#181614]">
+                {/* Engineering Innovation Photo */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181614]">
                   <Image
                     src={brand.image}
                     alt={brand.name}

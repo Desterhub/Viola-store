@@ -152,7 +152,8 @@ export async function POST(request: NextRequest) {
     }
 
     const role = profile?.role || "customer";
-    const redirectUrl = role === "admin" || role === "staff" ? "/admin" : "/";
+    // Direct all users (including admin) to the main overall website homepage
+    const redirectUrl = "/";
 
     // Return updated JSON with the properly set session cookies
     response = NextResponse.json({

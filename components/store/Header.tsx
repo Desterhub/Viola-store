@@ -10,10 +10,22 @@ import {
   ShoppingBag,
   Menu,
   X,
+  Package,
+  MapPin,
+  LogOut,
+  ShieldCheck,
+  LayoutDashboard,
+  Sliders,
+  Settings,
+  Plus,
+  ChevronRight,
+  ArrowRight,
+  LogIn,
 } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { useCart } from "@/hooks/useCart";
 import { useWishlist } from "@/hooks/useWishlist";
+import { useAuth } from "@/hooks/useAuth";
 
 import { NAVIGATION_CATEGORIES } from "@/lib/constants/navigation";
 export { NAVIGATION_CATEGORIES };
@@ -31,6 +43,7 @@ export function Header() {
     categories: [],
   });
 
+  const { user, isAdmin, displayName, logout } = useAuth();
   const cartTotalCount = useCart((state) => state.getTotalCount());
   const toggleCart = useCart((state) => state.toggleCart);
   const wishlistCount = useWishlist((state) => state.getCount());
@@ -201,7 +214,18 @@ export function Header() {
               )}
             </form>
 
-            {/* Account Icon - ~20px thin line */}
+            {/* Admin Quick Portal Pill on Desktop */}
+            {mounted && isAdmin && (
+              <Link
+                href="/admin/dashboard"
+                className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 bg-[#181614] text-[#E5C158] hover:text-white rounded-full text-xs font-medium border border-[#C9A227]/40 transition-colors shadow-sm"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#C9A227]" strokeWidth={1.5} />
+                <span>Admin Portal</span>
+              </Link>
+            )}
+
+            {/* Account Icon */}
             <Link
               href="/account/orders"
               className="p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
@@ -241,31 +265,32 @@ export function Header() {
         </div>
       </header>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Enhanced Sidebar Navigation Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 w-4/5 max-w-sm bg-white p-6 shadow-xl flex flex-col justify-between overflow-y-auto">
-            <div>
-              <div className="flex items-center justify-between pb-6 border-b border-[#E5E7EB]">
+          <div className="fixed inset-y-0 left-0 w-[85%] max-w-sm bg-white shadow-2xl flex flex-col justify-between overflow-y-auto">
+            <div className="p-5 sm:p-6 space-y-6">
+              {/* Header inside drawer */}
+              <div className="flex items-center justify-between pb-4 border-b border-[#E5E7EB]">
                 <Logo size="md" />
                 <button
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 text-[#6B7280] hover:text-[#111111]"
+                  className="p-1.5 text-[#6B7280] hover:text-[#111111] rounded-full hover:bg-[#F3F4F6] transition-colors"
                   aria-label="Close menu"
                 >
                   <X className="w-5 h-5" strokeWidth={1.5} />
                 </button>
               </div>
 
-              {/* Mobile Search */}
-              <form onSubmit={handleSearchSubmit} className="mt-4">
+              {/* Search inside drawer */}
+              <form onSubmit={handleSearchSubmit}>
                 <div className="relative">
                   <Search
-                    className="absolute left-3 top-2.5 w-4 h-4 text-[#9CA3AF]"
+                    className="absolute left-3.5 top-3 w-4 h-4 text-[#9CA3AF]"
                     strokeWidth={1.25}
                   />
                   <input
@@ -273,56 +298,256 @@ export function Header() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search products, brands..."
-                    className="w-full h-9 pl-9 pr-3 bg-[#F3F4F6] rounded-full text-xs text-[#111111] focus:outline-none"
+                    className="w-full h-10 pl-10 pr-4 bg-[#F9F7F3] rounded-full text-xs text-[#181614] border border-[#EBE5DB] focus:outline-none focus:border-[#C9A227] transition-colors"
                   />
                 </div>
               </form>
 
-              {/* Categories Accordion */}
-              <div className="mt-6 space-y-4">
+              {/* 1. Account Section in Sidebar Drawer */}
+              <div className="space-y-3">
                 <p className="text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">
-                  Categories
+                  Account
                 </p>
-                {NAVIGATION_CATEGORIES.map((cat) => (
-                  <div key={cat.slug} className="border-b border-[#F3F4F6] pb-3">
-                    <Link
-                      href={`/shop/${cat.slug}`}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block text-sm font-medium text-[#111111] mb-1.5"
-                    >
-                      {cat.name}
-                    </Link>
-                    <div className="pl-2 space-y-1">
-                      {cat.subcategories.slice(0, 5).map((sub) => (
-                        <Link
-                          key={sub.slug}
-                          href={`/shop/${cat.slug}?sub=${sub.slug}`}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="block text-xs text-[#6B7280] hover:text-[#111111]"
-                        >
-                          {sub.name}
-                        </Link>
-                      ))}
+
+                {user ? (
+                  <div className="bg-[#F9F7F3] rounded-2xl p-4 border border-[#EBE5DB] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="min-w-0">
+                        <p className="text-xs text-[#736E67]">Signed in as</p>
+                        <p className="text-sm font-semibold text-[#181614] truncate">
+                          {displayName}
+                        </p>
+                        <p className="text-[11px] text-[#A39E93] truncate">{user.email}</p>
+                      </div>
+                      {isAdmin && (
+                        <span className="px-2 py-0.5 bg-[#C9A227]/20 border border-[#C9A227]/40 text-[#9E7A14] text-[10px] font-bold rounded-full uppercase tracking-wider">
+                          Admin
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="pt-2 border-t border-[#EBE5DB] space-y-1">
+                      <Link
+                        href="/account/orders"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Package className="w-4 h-4 text-[#736E67]" strokeWidth={1.5} />
+                          My Orders
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                      </Link>
+
+                      <Link
+                        href="/account/wishlist"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Heart className="w-4 h-4 text-[#736E67]" strokeWidth={1.5} />
+                          Wishlist
+                        </span>
+                        {wishlistCount > 0 ? (
+                          <span className="px-2 py-0.5 bg-[#181614] text-white text-[10px] font-semibold rounded-full">
+                            {wishlistCount}
+                          </span>
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                        )}
+                      </Link>
+
+                      <Link
+                        href="/account/addresses"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <MapPin className="w-4 h-4 text-[#736E67]" strokeWidth={1.5} />
+                          Addresses
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                      </Link>
+
+                      <Link
+                        href="/account/profile"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <User className="w-4 h-4 text-[#736E67]" strokeWidth={1.5} />
+                          Profile & Password
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                      </Link>
                     </div>
                   </div>
-                ))}
+                ) : (
+                  <div className="bg-[#F9F7F3] rounded-2xl p-4 border border-[#EBE5DB] space-y-3">
+                    <div>
+                      <p className="text-xs font-semibold text-[#181614]">Welcome to VIOLA</p>
+                      <p className="text-[11px] text-[#736E67] mt-0.5">
+                        Sign in to track orders, manage your wishlist, and checkout smoothly.
+                      </p>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <Link
+                        href="/login"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex-1 h-9 bg-[#181614] hover:bg-black text-white text-xs font-medium rounded-full flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <LogIn className="w-3.5 h-3.5" />
+                        <span>Sign In</span>
+                      </Link>
+                      <Link
+                        href="/signup"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex-1 h-9 bg-white border border-[#EBE5DB] hover:border-[#181614] text-[#181614] text-xs font-medium rounded-full flex items-center justify-center transition-colors"
+                      >
+                        <span>Join VIOLA</span>
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Admin Controls Section in Sidebar Drawer */}
+              {isAdmin && (
+                <div className="space-y-3">
+                  <p className="text-[11px] font-semibold text-[#C9A227] uppercase tracking-wider flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Admin Access
+                  </p>
+                  <div className="bg-[#181614] text-white rounded-2xl p-3.5 space-y-1">
+                    <Link
+                      href="/admin/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <LayoutDashboard className="w-3.5 h-3.5 text-[#C9A227]" />
+                        Dashboard
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                    </Link>
+
+                    <Link
+                      href="/admin/products"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Package className="w-3.5 h-3.5 text-[#C9A227]" />
+                        Products Manager
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                    </Link>
+
+                    <Link
+                      href="/admin/orders"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <ShoppingBag className="w-3.5 h-3.5 text-[#C9A227]" />
+                        Orders
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                    </Link>
+
+                    <Link
+                      href="/admin/inventory"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Sliders className="w-3.5 h-3.5 text-[#C9A227]" />
+                        Inventory
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                    </Link>
+
+                    <Link
+                      href="/admin/settings"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Settings className="w-3.5 h-3.5 text-[#C9A227]" />
+                        Settings
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                    </Link>
+
+                    <div className="pt-1.5">
+                      <Link
+                        href="/admin/products/new"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="w-full h-8 bg-[#C9A227] hover:bg-[#B38F1E] text-black font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                        <span>Add New Product</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Shop Audio Section (Consolidated under single Shop button) */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">
+                  Shop Audio
+                </p>
+
+                {/* Primary Shop Button linking to full segregated shop */}
+                <Link
+                  href="/shop"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full h-11 px-4 bg-[#181614] hover:bg-black text-white text-xs font-medium rounded-2xl flex items-center justify-between shadow-subtle transition-all"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <ShoppingBag className="w-4 h-4 text-[#C9A227]" strokeWidth={1.5} />
+                    <span>Explore Complete Shop</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-[#C9A227]" />
+                </Link>
+
+                {/* Clean 5-Category Quick Jump Links (No clutter of 30+ subcategories) */}
+                <div className="bg-[#F9F7F3] rounded-2xl p-2 border border-[#EBE5DB] space-y-0.5">
+                  {NAVIGATION_CATEGORIES.map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      href={`/shop/${cat.slug}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-[#181614] hover:bg-white transition-colors"
+                    >
+                      <span className="font-medium">{cat.name}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Bottom Account & Support Links */}
-            <div className="pt-6 border-t border-[#E5E7EB] space-y-3">
-              <Link
-                href="/account/orders"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2 text-xs font-medium text-[#111111]"
-              >
-                <User className="w-4 h-4" strokeWidth={1.25} />
-                My Account
-              </Link>
+            {/* Bottom: Logout (if signed in) & Support */}
+            <div className="p-5 sm:p-6 border-t border-[#E5E7EB] bg-[#FAF8F5] space-y-3">
+              {user && (
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    logout();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#736E67] hover:text-red-600 rounded-xl hover:bg-red-50 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Logout from VIOLA</span>
+                </button>
+              )}
+
               <Link
                 href="/contact"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block text-xs text-[#6B7280]"
+                className="block px-3 text-xs text-[#736E67] hover:text-[#181614] transition-colors"
               >
                 Need Help? Contact Support
               </Link>

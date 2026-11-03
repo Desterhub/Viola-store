@@ -32,8 +32,32 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
       <div className="flex flex-col lg:flex-row gap-8 items-start">
-        {/* Left Navigation Sidebar matching Image 3 */}
-        <aside className="w-full lg:w-60 shrink-0 bg-white border border-[#E5E7EB] rounded-2xl p-3 space-y-1">
+        {/* Mobile Horizontal Tab Navigation (replaces the clumsy box on mobile) */}
+        <div className="w-full lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mt-2 mb-2">
+          {ACCOUNT_NAV.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              pathname === item.href ||
+              (item.href === "/account/orders" && pathname === "/account");
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium shrink-0 transition-all ${
+                  isActive
+                    ? "bg-[#181614] text-white shadow-sm"
+                    : "bg-[#F3EFE7] text-[#736E67] hover:text-[#181614] hover:bg-[#EBE5DB]"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>{item.name}</span>
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Desktop Left Navigation Sidebar matching Image 3 */}
+        <aside className="hidden lg:block w-60 shrink-0 bg-white border border-[#E5E7EB] rounded-2xl p-3 space-y-1">
           {ACCOUNT_NAV.map((item) => {
             const Icon = item.icon;
             const isActive =

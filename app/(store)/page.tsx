@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { getAudioCategoryIcon } from "@/components/common/AudioIcons";
 import { createClient } from "@/lib/supabase/server";
+import { HeroMotionSpeaker } from "@/components/store/HeroMotionSpeaker";
 
 // Fallback monochrome brands matching Image 1
 const HOME_BRANDS = [
@@ -56,6 +57,7 @@ const LISTENING_SPACES = [
     categorySlug: "speakers",
     filterParam: "sub=floor-standing-tower",
     icon: Volume2,
+    image: "/images/spaces/living_room.jpg",
   },
   {
     id: "analog-den",
@@ -68,6 +70,7 @@ const LISTENING_SPACES = [
     categorySlug: "turntables",
     filterParam: "sub=belt-drive",
     icon: Disc3,
+    image: "/images/spaces/analog_den.jpg",
   },
   {
     id: "executive-studio",
@@ -80,6 +83,7 @@ const LISTENING_SPACES = [
     categorySlug: "speakers",
     filterParam: "sub=bookshelf",
     icon: Sliders,
+    image: "/images/spaces/acoustic_studio.jpg",
   },
   {
     id: "architectural-oasis",
@@ -92,6 +96,7 @@ const LISTENING_SPACES = [
     categorySlug: "woofers",
     filterParam: "sub=component-woofers",
     icon: Layers,
+    image: "/images/spaces/outdoor_oasis.jpg",
   },
 ];
 
@@ -104,6 +109,7 @@ const BRAND_STORIES = [
     signature: "Continuum™ Cone & Decoupled Double Dome Tweeters",
     badge: "Abbey Road Studios Choice",
     brandSlug: "bowers-wilkins",
+    image: "/images/brands/bw_tweeter.jpg",
   },
   {
     name: "KEF",
@@ -112,6 +118,7 @@ const BRAND_STORIES = [
     signature: "Uni-Q® Point-Source Coaxial Driver Array",
     badge: "Pioneering British Acoustic Science",
     brandSlug: "kef",
+    image: "/images/brands/kef_driver.jpg",
   },
   {
     name: "Marantz",
@@ -120,6 +127,7 @@ const BRAND_STORIES = [
     signature: "Discrete HDAM Circuitry & Toroidal Power Supply",
     badge: "70 Years of Musicality",
     brandSlug: "marantz",
+    image: "/images/brands/marantz_amp.jpg",
   },
   {
     name: "Pro-Ject Audio Systems",
@@ -128,6 +136,7 @@ const BRAND_STORIES = [
     signature: "Single-Piece Carbon Fiber Tonearms & Anti-Resonant Platters",
     badge: "European Analog Purism",
     brandSlug: "pro-ject",
+    image: "/images/brands/project_turntable.jpg",
   },
   {
     name: "Klipsch",
@@ -136,6 +145,7 @@ const BRAND_STORIES = [
     signature: "Silicon Composite Hybrid Tractrix® Horns",
     badge: "Legendary American Dynamics",
     brandSlug: "klipsch",
+    image: "/images/brands/klipsch_horn.jpg",
   },
 ];
 
@@ -181,88 +191,8 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12 sm:space-y-16 pb-20">
-      {/* 1. HERO SECTION - Full-width, rounded bottom corners (24px) */}
-      <section className="w-full relative overflow-hidden bg-[#0A0A0A] rounded-b-[24px]">
-        {/* Background Image with dark left-to-right gradient overlay */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src={heroBannerImage}
-            alt="Audio speaker grille and woofer cone texture"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-right-center opacity-70"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(to right, rgba(10, 10, 10, 0.95) 0%, rgba(10, 10, 10, 0.75) 45%, rgba(10, 10, 10, 0.25) 100%)",
-            }}
-          />
-        </div>
-
-        {/* Content container aligned with 1280px container */}
-        <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 h-[400px] md:h-[320px] lg:h-[340px] flex flex-col justify-between py-6 sm:py-7">
-          {/* Top text block: Headline max-width ~40% wrapping to 3 lines */}
-          <div className="max-w-xl md:max-w-[42%] pt-2">
-            <h1
-              className="text-white uppercase font-light tracking-[0.12em] leading-[1.15]"
-              style={{
-                fontFamily: "var(--font-poppins)",
-                fontSize: "clamp(26px, 2.8vw, 42px)",
-                fontWeight: 300,
-              }}
-            >
-              Sound
-              <br />
-              That Lives
-              <br />
-              With You
-            </h1>
-
-            {/* Short gold divider */}
-            <div className="w-[40px] h-[2px] bg-gold rounded-full my-2.5" />
-
-            <p className="text-[13px] sm:text-[14px] text-white/80 font-normal tracking-wide">
-              Curated Masterpieces. Acoustic Architecture for Every Space.
-            </p>
-          </div>
-
-          {/* Bottom of hero: brand logos row */}
-          <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar py-1">
-              {brandsList.map((brand) => (
-                <div key={brand.slug} className="shrink-0 flex items-center">
-                  {brand.logo_url ? (
-                    <Image
-                      src={brand.logo_url}
-                      alt={brand.name}
-                      width={80}
-                      height={20}
-                      className="h-[18px] sm:h-[20px] w-auto object-contain grayscale brightness-0 invert opacity-90 hover:opacity-100 transition-opacity"
-                    />
-                  ) : (
-                    <span className="text-[12px] sm:text-[13px] font-medium uppercase tracking-[0.08em] text-white/90 hover:text-white transition-colors whitespace-nowrap">
-                      {brand.name}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* White pill "View all Brands →" */}
-            <div className="shrink-0 pl-2">
-              <Link href="/brands">
-                <button className="h-8 px-4 bg-white text-[#181614] hover:bg-[#F9F7F3] rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <span>View all Brands</span>
-                  <span className="text-sm">→</span>
-                </button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 1. HERO SECTION - Full-width, moving speaker loop video + acoustic excursion motion */}
+      <HeroMotionSpeaker brandsList={brandsList} posterImage={heroBannerImage} />
 
       {/* 2. SHOP BY CATEGORY - 5 Warm Alabaster Tiles */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6">
@@ -293,7 +223,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. SOUND IN YOUR SPACE - Spatial & Placement Architecture */}
+      {/* 3. SOUND IN YOUR SPACE - Spatial & Placement Architecture with Visual Rooms */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6">
         <div className="section-heading-wrapper mb-8">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FAF6EB] text-[#8C6D14] border border-[#E8DCB5] rounded-full text-xs font-medium mb-2">
@@ -315,51 +245,71 @@ export default async function HomePage() {
             return (
               <div
                 key={space.id}
-                className="bg-[#F9F7F3] rounded-3xl p-6 sm:p-8 border border-[#EBE5DB] flex flex-col justify-between hover:border-[#D8D0C0] hover:shadow-subtle transition-all duration-200"
+                className="group bg-[#F9F7F3] rounded-3xl overflow-hidden border border-[#EBE5DB] flex flex-col justify-between hover:border-[#D8D0C0] hover:shadow-subtle transition-all duration-300"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="w-10 h-10 rounded-2xl bg-white border border-[#EBE5DB] flex items-center justify-center text-[#181614]">
-                      <Icon className="w-5 h-5 text-gold" strokeWidth={1.5} />
+                  {/* Visual Space Image Header */}
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#181614]">
+                    <Image
+                      src={space.image}
+                      alt={space.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 600px"
+                      className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+
+                    {/* Floating Badges */}
+                    <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-2xl bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
+                        <Icon className="w-5 h-5 text-gold" strokeWidth={1.5} />
+                      </div>
+                      <span className="px-3 py-1 bg-black/55 backdrop-blur-md text-white/95 border border-white/20 rounded-full text-[11px] font-medium tracking-wide">
+                        {space.roomSize}
+                      </span>
                     </div>
-                    <span className="px-3 py-1 bg-[#F3EFE7] text-[#736E67] rounded-full text-[11px] font-medium">
-                      {space.roomSize}
-                    </span>
+
+                    {/* Bottom Title on Image */}
+                    <div className="absolute bottom-4 left-4 right-4">
+                      <h3 className="text-xl sm:text-2xl font-medium text-white drop-shadow-sm">
+                        {space.title}
+                      </h3>
+                      <p className="text-xs text-white/80 line-clamp-1 mt-0.5 font-light">
+                        {space.tagline}
+                      </p>
+                    </div>
                   </div>
 
-                  <h3 className="text-xl font-medium text-[#181614] mb-1.5">
-                    {space.title}
-                  </h3>
-                  <p className="text-xs text-[#736E67] mb-5 leading-relaxed">
-                    {space.tagline}
-                  </p>
-
-                  <div className="space-y-3 pt-4 border-t border-[#EBE5DB]/70 text-xs text-[#181614]">
-                    <div className="flex items-start gap-2.5">
-                      <Sliders className="w-4 h-4 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
-                      <div>
-                        <span className="font-medium text-[#736E67]">Acoustic Placement: </span>
-                        <span className="text-[#181614]">{space.placement}</span>
+                  {/* Structured Specifications & Placement Guide */}
+                  <div className="p-6">
+                    <div className="space-y-3.5 text-xs text-[#181614]">
+                      <div className="flex items-start gap-2.5">
+                        <Sliders className="w-4 h-4 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
+                        <div>
+                          <span className="font-medium text-[#736E67]">Acoustic Placement: </span>
+                          <span className="text-[#181614] leading-relaxed">{space.placement}</span>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-2.5">
-                      <Sparkles className="w-4 h-4 text-gold shrink-0" strokeWidth={1.5} />
-                      <div>
-                        <span className="font-medium text-[#736E67]">Recommended Synergy: </span>
-                        <span className="text-[#181614] font-medium">{space.recommendedGear}</span>
+                      <div className="flex items-start gap-2.5">
+                        <Sparkles className="w-4 h-4 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
+                        <div>
+                          <span className="font-medium text-[#736E67]">Recommended Synergy: </span>
+                          <span className="text-[#181614] font-medium">{space.recommendedGear}</span>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-6 mt-6 border-t border-[#EBE5DB] flex items-center justify-between">
-                  <span className="text-[11px] text-[#736E67] italic">
+                {/* Bottom Bar: Synergy & Explore CTA */}
+                <div className="p-6 pt-0 border-t border-[#EBE5DB]/60 flex items-center justify-between mt-auto">
+                  <span className="text-[11px] text-[#736E67] italic font-serif">
                     {space.synergy}
                   </span>
                   <Link
                     href={`/shop/${space.categorySlug}?${space.filterParam}`}
-                    className="h-8 px-4 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    className="h-8 px-4 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02]"
                   >
                     <span>Explore Space</span>
                     <span className="text-sm">→</span>
@@ -371,7 +321,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 4. MASTER AUDIO HOUSES - Brand Heritage & Philosophy */}
+      {/* 4. MASTER AUDIO HOUSES - Brand Heritage & Craftsmanship */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6">
         <div className="section-heading-wrapper mb-8">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FAF6EB] text-[#8C6D14] border border-[#E8DCB5] rounded-full text-xs font-medium mb-2">
@@ -391,37 +341,55 @@ export default async function HomePage() {
           {BRAND_STORIES.map((brand) => (
             <div
               key={brand.name}
-              className="bg-[#F9F7F3] rounded-3xl p-6 border border-[#EBE5DB] flex flex-col justify-between hover:bg-[#F5F1E8] transition-all duration-200"
+              className="group bg-[#F9F7F3] rounded-3xl overflow-hidden border border-[#EBE5DB] flex flex-col justify-between hover:bg-[#F5F1E8] hover:border-[#D8D0C0] transition-all duration-300"
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#C9A227]">
-                    {brand.badge}
-                  </span>
-                  <span className="text-[11px] text-[#736E67]">
-                    {brand.origin}
-                  </span>
+                {/* Visual Engineering Innovation Photo */}
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#181614]">
+                  <Image
+                    src={brand.image}
+                    alt={brand.name}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 400px"
+                    className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+
+                  {/* Floating Badges */}
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-gold px-2.5 py-1 bg-black/60 backdrop-blur-md rounded-full border border-gold/30">
+                      {brand.badge}
+                    </span>
+                    <span className="text-[10px] text-white/85 px-2 py-0.5 bg-black/40 backdrop-blur-sm rounded-full">
+                      {brand.origin}
+                    </span>
+                  </div>
+
+                  <div className="absolute bottom-3 left-3 right-3">
+                    <h3 className="text-lg font-medium text-white drop-shadow-sm">
+                      {brand.name}
+                    </h3>
+                  </div>
                 </div>
 
-                <h3 className="text-lg font-medium text-[#181614] mb-2">
-                  {brand.name}
-                </h3>
+                {/* Content */}
+                <div className="p-5">
+                  <blockquote className="text-xs italic text-[#736E67] pl-3 border-l-2 border-gold mb-4 leading-relaxed">
+                    "{brand.philosophy}"
+                  </blockquote>
 
-                <blockquote className="text-xs italic text-[#736E67] pl-3 border-l-2 border-gold mb-4 leading-relaxed">
-                  "{brand.philosophy}"
-                </blockquote>
-
-                <div className="pt-3 border-t border-[#EBE5DB] space-y-1">
-                  <span className="text-[11px] text-[#736E67] font-medium block">
-                    Engineering Innovation:
-                  </span>
-                  <span className="text-xs text-[#181614] font-medium">
-                    {brand.signature}
-                  </span>
+                  <div className="pt-3 border-t border-[#EBE5DB] space-y-1">
+                    <span className="text-[11px] text-[#736E67] font-medium block">
+                      Engineering Innovation:
+                    </span>
+                    <span className="text-xs text-[#181614] font-medium leading-snug block">
+                      {brand.signature}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="pt-5 mt-5 border-t border-[#EBE5DB] flex justify-end">
+              <div className="p-5 pt-0 border-t border-[#EBE5DB] flex justify-end mt-auto">
                 <Link
                   href={`/shop?brand=${brand.brandSlug}`}
                   className="text-xs font-medium text-[#181614] hover:text-[#C9A227] flex items-center gap-1 transition-colors"

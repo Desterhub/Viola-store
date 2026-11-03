@@ -13,6 +13,12 @@ import {
   Star,
   Minus,
   Plus,
+  Sparkles,
+  Disc,
+  Radio,
+  Layers,
+  Compass,
+  ArrowRight,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { useCart } from "@/hooks/useCart";
@@ -371,6 +377,79 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
                 <span>{pinResult.message}</span>
               </div>
             )}
+          </div>
+
+          {/* Interactive VIOLA Sound Lab Experiences */}
+          <div className="pt-4 border-t border-[#EBE5DB] space-y-2.5">
+            <span className="text-[10px] font-bold text-[#8C8270] uppercase tracking-wider block">
+              Real-Life Audiophile Experiences
+            </span>
+
+            {/* If Turntable */}
+            {product.category_slug === "turntables" && (
+              <Link
+                href={`/experience?tab=turntable&productId=${product.id}`}
+                className="w-full p-3 rounded-2xl bg-[#181614] text-white flex items-center justify-between hover:bg-black transition-all border border-[#C9A227]/40 shadow-xs group"
+              >
+                <div className="flex items-center gap-2.5 text-xs font-semibold">
+                  <Disc className="w-4 h-4 text-[#C9A227] group-hover:rotate-45 transition-transform" />
+                  <span>Spin on Turntable Platter (Needle Drop)</span>
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-[#C9A227] group-hover:translate-x-1 transition-transform" />
+              </Link>
+            )}
+
+            {/* If Amplifier */}
+            {product.category_slug === "amplifiers" && (
+              <Link
+                href={`/experience?tab=lab&amp=${product.id}`}
+                className="w-full p-3 rounded-2xl bg-[#181614] text-white flex items-center justify-between hover:bg-black transition-all border border-[#C9A227]/40 shadow-xs group"
+              >
+                <div className="flex items-center gap-2.5 text-xs font-semibold">
+                  <Radio className="w-4 h-4 text-[#C9A227]" />
+                  <span>Audition Amp with Dual Analog VU Meters</span>
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-[#C9A227] group-hover:translate-x-1 transition-transform" />
+              </Link>
+            )}
+
+            {/* If Speakers or Subwoofers */}
+            {(product.category_slug === "speakers" || product.category_slug === "subwoofers") && (
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href={`/experience?tab=lab&speaker=${product.slug.includes("floor") ? "tower" : "bookshelf"}`}
+                  className="p-2.5 rounded-xl bg-[#F9F7F3] hover:bg-white text-xs font-semibold text-[#181614] border border-[#EBE5DB] flex items-center justify-between transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Radio className="w-3.5 h-3.5 text-[#C9A227]" />
+                    <span>Audition Lab</span>
+                  </span>
+                  <ArrowRight className="w-3 h-3 text-[#9CA3AF]" />
+                </Link>
+                <Link
+                  href={`/experience?tab=room&speakerId=${product.id}`}
+                  className="p-2.5 rounded-xl bg-[#F9F7F3] hover:bg-white text-xs font-semibold text-[#181614] border border-[#EBE5DB] flex items-center justify-between transition-colors"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Compass className="w-3.5 h-3.5 text-[#C9A227]" />
+                    <span>Room Sweet Spot</span>
+                  </span>
+                  <ArrowRight className="w-3 h-3 text-[#9CA3AF]" />
+                </Link>
+              </div>
+            )}
+
+            {/* Synergy Rig Builder on all gear */}
+            <Link
+              href={`/experience?tab=rig-builder&productId=${product.id}`}
+              className="w-full p-2.5 rounded-xl bg-white hover:bg-[#F9F7F3] text-xs font-medium text-[#181614] border border-[#E5E7EB] flex items-center justify-between transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Layers className="w-3.5 h-3.5 text-[#C9A227]" />
+                <span>Pair in System Synergy Rig Builder</span>
+              </span>
+              <span className="text-[10px] text-[#C9A227] font-semibold">Test Compatibility →</span>
+            </Link>
           </div>
         </div>
       </div>

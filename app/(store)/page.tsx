@@ -16,6 +16,8 @@ import {
   Layers,
   ShieldCheck,
   CheckCircle2,
+  Radio,
+  Disc,
 } from "lucide-react";
 import { getAudioCategoryIcon } from "@/components/common/AudioIcons";
 import { createClient } from "@/lib/supabase/server";
@@ -220,6 +222,132 @@ export default async function HomePage() {
               </span>
             </Link>
           ))}
+        </div>
+      </section>
+
+      {/* 2.5 INTERACTIVE AUDIO SUITE - Virtual Sound Lab, Turntable, Rig Builder & Room */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6">
+        <div className="bg-[#181614] rounded-3xl p-6 sm:p-10 border border-[#2D2822] shadow-2xl text-white space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-white/10">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A227]/20 border border-[#C9A227]/40 text-[#E5C158] text-[10px] font-bold uppercase tracking-widest">
+                <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
+                <span>VIOLA Interactive Sound Lab</span>
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-normal tracking-tight text-white uppercase font-serif">
+                Experience Sound Before You Buy
+              </h2>
+              <p className="text-xs sm:text-sm text-[#A39E93] leading-relaxed">
+                Step inside our virtual audition lounge. Test real acoustic DSP harmonic coloration, spin vinyl with an authentic mechanical needle drop, calculate electrical synergy for your audio stack, and map your room's stereo sweet spot.
+              </p>
+            </div>
+
+            <Link
+              href="/experience"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#C9A227] hover:bg-[#B38F1E] text-black font-semibold text-xs rounded-full transition-all shadow-lg active:scale-98 shrink-0"
+            >
+              <span>ENTER THE SOUND LAB</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Card 1: Virtual Sound Lab */}
+            <Link
+              href="/experience?tab=lab"
+              className="group bg-[#221F1C] hover:bg-[#282522] p-5 rounded-2xl border border-[#3A352F] hover:border-[#C9A227]/50 transition-all flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#C9A227]/15 border border-[#C9A227]/30 flex items-center justify-center text-[#C9A227] group-hover:scale-110 transition-transform">
+                  <Radio className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white group-hover:text-[#E5C158] transition-colors">
+                    Acoustic DSP Audition
+                  </h3>
+                  <p className="text-[11px] text-[#A39E93] leading-relaxed mt-1">
+                    Toggle vacuum tube vs solid-state warmth, test bookshelf vs tower soundstages, and monitor dual analog VU meters.
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] text-[#C9A227] font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                <span>Start Audition</span>
+                <span>→</span>
+              </span>
+            </Link>
+
+            {/* Card 2: Turntable Studio */}
+            <Link
+              href="/experience?tab=turntable"
+              className="group bg-[#221F1C] hover:bg-[#282522] p-5 rounded-2xl border border-[#3A352F] hover:border-[#C9A227]/50 transition-all flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#C9A227]/15 border border-[#C9A227]/30 flex items-center justify-center text-[#C9A227] group-hover:scale-110 transition-transform">
+                  <Disc className="w-5 h-5 group-hover:rotate-45 transition-transform" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white group-hover:text-[#E5C158] transition-colors">
+                    Vinyl Needle Drop Studio
+                  </h3>
+                  <p className="text-[11px] text-[#A39E93] leading-relaxed mt-1">
+                    Operate authentic 33 ⅓ & 45 RPM platter rotations, drop the tonearm with tactile click physics, and hear vinyl surface crackle.
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] text-[#C9A227] font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                <span>Spin Vinyl</span>
+                <span>→</span>
+              </span>
+            </Link>
+
+            {/* Card 3: Rig Builder */}
+            <Link
+              href="/experience?tab=rig-builder"
+              className="group bg-[#221F1C] hover:bg-[#282522] p-5 rounded-2xl border border-[#3A352F] hover:border-[#C9A227]/50 transition-all flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#C9A227]/15 border border-[#C9A227]/30 flex items-center justify-center text-[#C9A227] group-hover:scale-110 transition-transform">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white group-hover:text-[#E5C158] transition-colors">
+                    System Synergy Matcher
+                  </h3>
+                  <p className="text-[11px] text-[#A39E93] leading-relaxed mt-1">
+                    Direct database integration matching amplifiers, turntables, and speakers with impedance compatibility and 1-click cart bundles.
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] text-[#C9A227] font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                <span>Build Hi-Fi Stack</span>
+                <span>→</span>
+              </span>
+            </Link>
+
+            {/* Card 4: Room Acoustics */}
+            <Link
+              href="/experience?tab=room"
+              className="group bg-[#221F1C] hover:bg-[#282522] p-5 rounded-2xl border border-[#3A352F] hover:border-[#C9A227]/50 transition-all flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#C9A227]/15 border border-[#C9A227]/30 flex items-center justify-center text-[#C9A227] group-hover:scale-110 transition-transform">
+                  <Compass className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white group-hover:text-[#E5C158] transition-colors">
+                    Room Sweet Spot Visualizer
+                  </h3>
+                  <p className="text-[11px] text-[#A39E93] leading-relaxed mt-1">
+                    Calculate equilateral acoustic imaging, test corner subwoofer boundary loading, and preview real matching speakers for your room.
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] text-[#C9A227] font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                <span>Map Acoustics</span>
+                <span>→</span>
+              </span>
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -508,6 +636,94 @@ export default async function HomePage() {
                   <span>Explore Catalog</span>
                   <span className="text-sm">→</span>
                 </button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6.5. INTERACTIVE SOUND LAB SHOWCASE */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6">
+        <div className="relative bg-[#181614] rounded-3xl p-8 sm:p-12 text-white border border-[#2D2822] shadow-2xl overflow-hidden">
+          {/* Subtle gold radial background glow */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-radial from-[#C9A227]/15 to-transparent pointer-events-none" />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A227]/20 border border-[#C9A227]/40 text-[#E5C158] text-xs font-semibold uppercase tracking-widest">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Industry First • Browser Audio Lab</span>
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-normal font-serif tracking-tight text-white leading-tight">
+                Audition High-Fidelity Audio Before You Buy
+              </h2>
+              <p className="text-xs sm:text-sm text-[#A39E93] leading-relaxed max-w-xl">
+                Experience the physical nuance of tube amplification warmth, spin vinyl with an authentic mechanical needle drop, calculate system electrical synergy, and visualize your room’s acoustic sweet spot.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Link href="/experience?tab=lab">
+                  <button className="h-11 px-6 bg-[#C9A227] hover:bg-[#B38F1E] text-black font-semibold rounded-full text-xs inline-flex items-center gap-2 transition-all shadow-md active:scale-98">
+                    <span>Enter Sound Lab</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </Link>
+                <Link href="/experience?tab=rig-builder">
+                  <button className="h-11 px-6 bg-white/10 hover:bg-white/20 text-white font-medium rounded-full text-xs inline-flex items-center gap-2 transition-all border border-white/10">
+                    <span>Build Matched Rig</span>
+                  </button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Quick 4 Feature Mini-Pillars */}
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              <Link
+                href="/experience?tab=lab"
+                className="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-[#C9A227] transition-all group"
+              >
+                <span className="text-xl">🎵</span>
+                <p className="text-xs font-semibold text-white mt-2 group-hover:text-[#E5C158]">
+                  Virtual Sound Room
+                </p>
+                <p className="text-[10px] text-[#A39E93] mt-0.5">
+                  Web Audio audition & dual analog VU meters
+                </p>
+              </Link>
+              <Link
+                href="/experience?tab=turntable"
+                className="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-[#C9A227] transition-all group"
+              >
+                <span className="text-xl">💽</span>
+                <p className="text-xs font-semibold text-white mt-2 group-hover:text-[#E5C158]">
+                  Needle Drop Studio
+                </p>
+                <p className="text-[10px] text-[#A39E93] mt-0.5">
+                  33/45 RPM turntable spinning console
+                </p>
+              </Link>
+              <Link
+                href="/experience?tab=rig-builder"
+                className="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-[#C9A227] transition-all group"
+              >
+                <span className="text-xl">⚡</span>
+                <p className="text-xs font-semibold text-white mt-2 group-hover:text-[#E5C158]">
+                  Synergy Matcher
+                </p>
+                <p className="text-[10px] text-[#A39E93] mt-0.5">
+                  Real DB wattage & impedance match
+                </p>
+              </Link>
+              <Link
+                href="/experience?tab=room"
+                className="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-[#C9A227] transition-all group"
+              >
+                <span className="text-xl">🛋️</span>
+                <p className="text-xs font-semibold text-white mt-2 group-hover:text-[#E5C158]">
+                  Acoustic Sweet Spot
+                </p>
+                <p className="text-[10px] text-[#A39E93] mt-0.5">
+                  Room dispersion & listening angle
+                </p>
               </Link>
             </div>
           </div>

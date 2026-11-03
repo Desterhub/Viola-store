@@ -21,6 +21,8 @@ import {
   ChevronRight,
   ArrowRight,
   LogIn,
+  Sparkles,
+  Radio,
 } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { useCart } from "@/hooks/useCart";
@@ -144,6 +146,15 @@ export function Header() {
                 )}
               </div>
             ))}
+
+            {/* Interactive Sound Lab link */}
+            <Link
+              href="/experience"
+              className="flex items-center gap-1.5 px-3 py-1 bg-[#181614] text-[#E5C158] hover:text-white rounded-full text-xs font-semibold border border-[#C9A227]/40 shadow-xs transition-all hover:scale-105 ml-1"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
+              <span>Sound Lab</span>
+            </Link>
           </nav>
 
           {/* Right side: Search bar & Icons */}
@@ -543,6 +554,34 @@ export function Header() {
                     </Link>
                   ))}
                 </div>
+              </div>
+
+              {/* 4. Standout VIOLA Sound Lab in Mobile Drawer */}
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-semibold text-[#C9A227] uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
+                  Virtual Sound Suite
+                </p>
+                <Link
+                  href="/experience"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full bg-[#181614] hover:bg-black text-white p-3.5 rounded-2xl border border-[#C9A227]/40 shadow-sm flex items-center justify-between group transition-all"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#C9A227]/20 border border-[#C9A227]/40 flex items-center justify-center text-[#C9A227]">
+                      <Radio className="w-5 h-5" strokeWidth={1.75} />
+                    </div>
+                    <div className="text-left">
+                      <div className="text-xs font-bold text-white tracking-wide">
+                        VIOLA SOUND LAB
+                      </div>
+                      <p className="text-[10px] text-[#A39E93]">
+                        Audition, Turntable, Rig Builder & Room
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#C9A227] group-hover:translate-x-1 transition-transform" />
+                </Link>
               </div>
             </div>
 

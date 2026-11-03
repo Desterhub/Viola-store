@@ -133,6 +133,7 @@ export function InteractiveTurntable() {
     soundLab.unlockAudio();
     const nextPower = !powerOn;
     setPowerOn(nextPower);
+    soundLab.triggerHaptic(nextPower ? [15, 30, 20] : 15);
     if (!nextPower) {
       // If power cut, lift needle and stop
       setNeedleDropped(false);
@@ -149,13 +150,15 @@ export function InteractiveTurntable() {
   const handleNeedleToggle = () => {
     soundLab.unlockAudio();
     if (!powerOn) {
+      soundLab.triggerHaptic(30);
       toast.error("Turn ON the platter motor first to spin the vinyl.");
       return;
     }
 
     if (!needleDropped) {
-      // Lower needle to groove
+      // Lower needle to groove with authentic mechanical tactile drop
       setTonearmAngle(28);
+      soundLab.triggerHaptic([25, 45, 30]);
       soundLab.playNeedleDrop(() => {
         setNeedleDropped(true);
         soundLab.start(currentRecord.genre);
@@ -163,6 +166,7 @@ export function InteractiveTurntable() {
       });
     } else {
       // Lift tonearm
+      soundLab.triggerHaptic(15);
       setNeedleDropped(false);
       setTonearmAngle(0);
       soundLab.stop();
@@ -173,6 +177,7 @@ export function InteractiveTurntable() {
 
   // Switch vinyl record
   const selectRecord = (index: number) => {
+    soundLab.triggerHaptic(16);
     setSelectedRecordIndex(index);
     if (needleDropped && powerOn) {
       soundLab.stop();
@@ -225,7 +230,10 @@ export function InteractiveTurntable() {
         {/* Console Controls: Power + RPM */}
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setRpm(rpm === 33 ? 45 : 33)}
+            onClick={() => {
+              soundLab.triggerHaptic(14);
+              setRpm(rpm === 33 ? 45 : 33);
+            }}
             className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-colors"
           >
             {rpm} ⅓ RPM
@@ -399,6 +407,7 @@ export function InteractiveTurntable() {
             </Link>
             <button
               onClick={() => {
+                soundLab.triggerHaptic([20, 40, 20]);
                 const price = activeTurntable.price_discounted || activeTurntable.price_mrp;
                 addItem({
                   productId: activeTurntable.id,

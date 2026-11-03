@@ -20,6 +20,7 @@ import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { soundLab } from "./SoundLabAudioEngine";
 
 interface ProductItem {
   id: string;
@@ -172,10 +173,12 @@ export function RigBuilder() {
   // Add all matched system items to cart
   const handleAddSystemToCart = () => {
     if (systemItems.length === 0) {
+      soundLab.triggerHaptic(30);
       toast.error("Please select at least one component for your rig.");
       return;
     }
 
+    soundLab.triggerHaptic([20, 45, 25]);
     systemItems.forEach((item) => {
       addItem({
         productId: item.id,
@@ -251,7 +254,10 @@ export function RigBuilder() {
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveSlot(tab.id as any)}
+                onClick={() => {
+                  soundLab.triggerHaptic(12);
+                  setActiveSlot(tab.id as any);
+                }}
                 className={`flex-1 py-2 px-3 rounded-xl whitespace-nowrap transition-all ${
                   activeSlot === tab.id
                     ? "bg-white text-[#111111] shadow-xs font-semibold"
@@ -283,6 +289,7 @@ export function RigBuilder() {
                 <div
                   key={product.id}
                   onClick={() => {
+                    soundLab.triggerHaptic(14);
                     if (activeSlot === "amp") setSelectedAmp(product);
                     if (activeSlot === "source") setSelectedSource(product);
                     if (activeSlot === "speakers") setSelectedSpeakers(product);

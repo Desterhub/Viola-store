@@ -314,13 +314,54 @@ class SoundLabEngine {
       thud.start(now + 0.08);
       thud.stop(now + 0.4);
 
-      // 3. Kick in vinyl crackle
+      // 3. Kick in vinyl crackle & mechanical stylus haptic landing
       this.setVinylCrackle(0.45);
+      this.triggerHaptic([30, 45, 35]);
     } catch {}
 
     if (onComplete) {
       setTimeout(onComplete, 400);
     }
+  }
+
+  // Mobile Device Haptic Engine: delivers real-time physical vibrations to the user's hand
+  private hapticsEnabled = true;
+  private lastHapticTime = 0;
+
+  // Universal haptic pulse with pattern support
+  public triggerHaptic(pattern: number | number[] = 15) {
+    if (!this.hapticsEnabled) return;
+    if (typeof window !== "undefined" && typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try {
+        navigator.vibrate(pattern);
+      } catch {}
+    }
+  }
+
+  // Dynamic acoustic sub-bass rumble: pulses phone motor in sync with real kick drums and sub-bass drops
+  public pulseSubBassHaptic(energy: number) {
+    if (!this.hapticsEnabled || !this.isSubwooferActive || !this.isPlaying) return;
+    const now = Date.now();
+    if (now - this.lastHapticTime < 130) return; // Musical pacing (max ~7-8 tactile hits/sec)
+
+    // Trigger when sub-bass intensity hits punchy threshold
+    if (energy > 0.38) {
+      this.lastHapticTime = now;
+      // Scale duration with bass energy (12ms - 32ms for tight, punchy woofer kicks)
+      const duration = Math.min(32, Math.floor(12 + energy * 20));
+      this.triggerHaptic(duration);
+    }
+  }
+
+  public setHapticsEnabled(enabled: boolean) {
+    this.hapticsEnabled = enabled;
+    if (enabled) {
+      this.triggerHaptic([15, 30, 15]);
+    }
+  }
+
+  public getHapticsEnabled(): boolean {
+    return this.hapticsEnabled;
   }
 
   private applyAcousticSettings() {
@@ -340,17 +381,19 @@ class SoundLabEngine {
     }
   }
 
-  // Get live spectrum frequencies and VU meter levels
+  // Get live spectrum frequencies, VU meter levels, and sub-bass energy
   public getAcousticMetrics(): {
     frequencyData: Uint8Array;
     leftVU: number;
     rightVU: number;
+    subBassEnergy: number;
   } {
     if (!this.analyser) {
       return {
         frequencyData: new Uint8Array(0),
         leftVU: -20,
         rightVU: -20,
+        subBassEnergy: 0,
       };
     }
 
@@ -365,6 +408,17 @@ class SoundLabEngine {
     }
     const rms = Math.sqrt(sum / bufferLength);
 
+    // Calculate sub-bass energy (<120 Hz) across the lowest 3 frequency bins
+    const subBassEnergy =
+      bufferLength >= 3
+        ? (frequencyData[0] + frequencyData[1] + frequencyData[2]) / (3 * 255)
+        : 0;
+
+    // Trigger physical haptic pulse if bass hits hard and subwoofer is active
+    if (this.isPlaying && this.isSubwooferActive) {
+      this.pulseSubBassHaptic(subBassEnergy);
+    }
+
     // Convert to dB scale (-20dB to +3dB)
     const db = rms > 0.001 ? 20 * Math.log10(rms) : -20;
     const clampedDb = Math.max(-20, Math.min(3, db + 6));
@@ -373,7 +427,7 @@ class SoundLabEngine {
     const leftVU = clampedDb;
     const rightVU = Math.max(-20, Math.min(3, clampedDb + (Math.random() * 0.8 - 0.4)));
 
-    return { frequencyData, leftVU, rightVU };
+    return { frequencyData, leftVU, rightVU, subBassEnergy };
   }
 
   public getIsPlaying(): boolean {

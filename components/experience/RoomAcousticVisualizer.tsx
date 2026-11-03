@@ -18,6 +18,7 @@ import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { soundLab } from "./SoundLabAudioEngine";
 
 interface RealSpeaker {
   id: string;
@@ -168,7 +169,10 @@ export function RoomAcousticVisualizer() {
           {ROOM_PRESETS.map((preset) => (
             <button
               key={preset.id}
-              onClick={() => setSelectedRoomId(preset.id)}
+              onClick={() => {
+                soundLab.triggerHaptic(14);
+                setSelectedRoomId(preset.id);
+              }}
               className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors border ${
                 selectedRoomId === preset.id
                   ? "bg-[#C9A227] text-black font-semibold border-[#C9A227]"
@@ -412,6 +416,7 @@ export function RoomAcousticVisualizer() {
               </Link>
               <button
                 onClick={() => {
+                  soundLab.triggerHaptic([20, 40, 20]);
                   const price =
                     recommendedSpeaker.price_discounted || recommendedSpeaker.price_mrp;
                   addItem({

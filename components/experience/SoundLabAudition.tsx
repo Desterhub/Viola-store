@@ -16,6 +16,7 @@ import {
   Disc,
   ShoppingBag,
   Layers,
+  Vibrate,
 } from "lucide-react";
 import { soundLab } from "./SoundLabAudioEngine";
 import { AnalogVUMeter } from "./AnalogVUMeter";
@@ -105,6 +106,8 @@ export function SoundLabAudition() {
   );
   const [subwooferActive, setSubwooferActive] = useState(true);
   const [volume, setVolume] = useState(0.8);
+  const [hapticsEnabled, setHapticsEnabled] = useState(true);
+  const [bassPulse, setBassPulse] = useState(0);
 
   // Meter & Canvas state
   const [metrics, setMetrics] = useState({ leftVU: -20, rightVU: -20 });
@@ -193,6 +196,7 @@ export function SoundLabAudition() {
   const togglePlay = () => {
     // Immediate synchronous Safari Web Audio hardware unlock
     soundLab.unlockAudio();
+    soundLab.triggerHaptic(isPlaying ? 15 : [20, 35, 20]);
 
     if (!isPlaying) {
       soundLab.start(selectedTrack.genre);
@@ -211,6 +215,7 @@ export function SoundLabAudition() {
 
   const changeTrack = (track: TrackItem) => {
     soundLab.unlockAudio();
+    soundLab.triggerHaptic(18);
     setSelectedTrack(track);
     if (isPlaying) {
       soundLab.start(track.genre);
@@ -226,6 +231,7 @@ export function SoundLabAudition() {
     const renderLoop = () => {
       const data = soundLab.getAcousticMetrics();
       setMetrics({ leftVU: data.leftVU, rightVU: data.rightVU });
+      setBassPulse(data.subBassEnergy);
 
       // Draw Gold Audio Spectrum on Canvas
       if (ctx && canvas && data.frequencyData.length > 0) {
@@ -284,27 +290,62 @@ export function SoundLabAudition() {
             </h2>
           </div>
 
-          {/* Master Play/Pause Button */}
-          <button
-            onClick={togglePlay}
-            className={`px-6 py-3 rounded-full text-xs font-semibold flex items-center justify-center gap-2.5 transition-all shadow-xl active:scale-98 ${
-              isPlaying
-                ? "bg-[#DC2626] hover:bg-[#B91C1C] text-white"
-                : "bg-[#C9A227] hover:bg-[#B38F1E] text-black font-bold"
-            }`}
-          >
-            {isPlaying ? (
-              <>
-                <Pause className="w-4 h-4 fill-white" />
-                <span>PAUSE AUDITION</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4 fill-black" />
-                <span>START SOUND AUDITION</span>
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Mobile Device Haptic Bass Rumble Toggle */}
+            <button
+              onClick={() => {
+                const next = !hapticsEnabled;
+                setHapticsEnabled(next);
+                soundLab.setHapticsEnabled(next);
+                soundLab.triggerHaptic(next ? [15, 30, 20] : 15);
+                toast.success(
+                  next
+                    ? "Haptic Bass Rumble: ON (Phone will vibrate with sub-bass hits)"
+                    : "Haptic Bass Rumble: OFF"
+                );
+              }}
+              className={`px-3.5 py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all border ${
+                hapticsEnabled
+                  ? "bg-[#C9A227]/15 border-[#C9A227] text-[#E5C158] shadow-sm"
+                  : "bg-white/5 border-white/10 text-white/50 hover:bg-white/10"
+              }`}
+              title="Vibrate mobile phone in sync with real sub-bass frequencies"
+            >
+              <Vibrate
+                className={`w-4 h-4 transition-transform ${
+                  hapticsEnabled && isPlaying && bassPulse > 0.38
+                    ? "text-[#C9A227] scale-125 animate-pulse"
+                    : hapticsEnabled
+                    ? "text-[#E5C158]"
+                    : "text-white/40"
+                }`}
+              />
+              <span className="hidden sm:inline">HAPTIC BASS:</span>
+              <span className="font-bold">{hapticsEnabled ? "ON" : "OFF"}</span>
+            </button>
+
+            {/* Master Play/Pause Button */}
+            <button
+              onClick={togglePlay}
+              className={`px-6 py-3 rounded-full text-xs font-semibold flex items-center justify-center gap-2.5 transition-all shadow-xl active:scale-98 ${
+                isPlaying
+                  ? "bg-[#DC2626] hover:bg-[#B91C1C] text-white"
+                  : "bg-[#C9A227] hover:bg-[#B38F1E] text-black font-bold"
+              }`}
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="w-4 h-4 fill-white" />
+                  <span>PAUSE AUDITION</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4 fill-black" />
+                  <span>START SOUND AUDITION</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* 4 Track Selector Cards with Distinct Acoustic Test Metrics */}
@@ -479,19 +520,36 @@ export function SoundLabAudition() {
             </p>
           </div>
 
-          {/* Filter 3: Subwoofer Crossover */}
+          {/* Filter 3: Subwoofer Crossover & Mobile Haptic Rumble */}
           <div className="bg-white p-4 rounded-2xl border border-[#E5E7EB] space-y-3">
-            <span className="text-xs font-semibold text-[#181614] block">Subwoofer Low-Pass</span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#181614] block">Subwoofer Low-Pass</span>
+              <span className="text-[10px] text-[#C9A227] font-semibold flex items-center gap-1">
+                <Vibrate
+                  className={`w-3.5 h-3.5 ${
+                    isPlaying && subwooferActive && hapticsEnabled && bassPulse > 0.38
+                      ? "text-[#C9A227] animate-bounce"
+                      : "text-gray-400"
+                  }`}
+                />
+                <span>{subwooferActive && hapticsEnabled ? "Haptic Buzz ON" : "Haptic Muted"}</span>
+              </span>
+            </div>
             <button
               onClick={() => {
                 const next = !subwooferActive;
                 setSubwooferActive(next);
                 soundLab.setSubwooferActive(next);
-                toast.success(next ? "Subwoofer Engaged (80Hz Crossover)" : "Subwoofer Bypassed (2.0 Stereo)");
+                soundLab.triggerHaptic(next ? [20, 40, 20] : 15);
+                toast.success(
+                  next
+                    ? "Subwoofer Engaged: Sub-bass haptic rumble activated in hand"
+                    : "Subwoofer Bypassed (2.0 Stereo Mode)"
+                );
               }}
               className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all border ${
                 subwooferActive
-                  ? "bg-[#181614] text-[#E5C158] border-[#C9A227]"
+                  ? "bg-[#181614] text-[#E5C158] border-[#C9A227] shadow-xs"
                   : "bg-[#F3F4F6] text-[#736E67] border-transparent"
               }`}
             >
@@ -499,8 +557,8 @@ export function SoundLabAudition() {
             </button>
             <p className="text-[11px] text-[#736E67]">
               {subwooferActive
-                ? "Pressurizes the sub-acoustic floor between 20Hz and 85Hz."
-                : "Standard stereo without dedicated low-frequency reinforcement."}
+                ? "Pressurizes 20Hz-85Hz sub-frequencies with physical phone motor buzz."
+                : "Standard 2.0 stereo mode; deep sub-bass vibration is muted."}
             </p>
           </div>
         </div>

@@ -2,9 +2,10 @@
 
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { User, Lock, ShieldCheck, ArrowRight, AlertCircle } from "lucide-react";
+import { User, Lock, ShieldCheck, ArrowRight, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { PillButton } from "@/components/common/PillButton";
 import { Logo } from "@/components/common/Logo";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 function AdminLoginForm() {
@@ -13,8 +14,11 @@ function AdminLoginForm() {
   const next = searchParams.get("next") || "/admin";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const supabase = createClient();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +52,16 @@ function AdminLoginForm() {
         setErrorMsg("Access denied. Administrator privileges required.");
         toast.error("Access denied. Admin credentials required.");
         return;
+      }
+
+      // Synchronize session with browser client
+      if (data.session) {
+        await supabase.auth.setSession(data.session);
+      } else if (data.email) {
+        await supabase.auth.signInWithPassword({
+          email: data.email,
+          password,
+        });
       }
 
       toast.success("Welcome to VIOLA Admin Portal");
@@ -89,7 +103,7 @@ function AdminLoginForm() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter admin username"
+              placeholder="e.g. admin"
               required
               autoCapitalize="none"
               autoCorrect="off"
@@ -105,13 +119,25 @@ function AdminLoginForm() {
           <div className="relative">
             <Lock className="absolute left-4 top-3.5 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.5} />
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#F9F7F3] rounded-full text-xs text-[#181614] border border-[#EBE5DB] focus:bg-white focus:border-[#C9A227] focus:outline-none transition-all"
+              className="w-full h-11 pl-11 pr-11 bg-[#F9F7F3] rounded-full text-xs text-[#181614] border border-[#EBE5DB] focus:bg-white focus:border-[#C9A227] focus:outline-none transition-all"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3.5 top-3 text-[#9CA3AF] hover:text-[#181614] transition-colors p-0.5"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+              ) : (
+                <Eye className="w-4 h-4" strokeWidth={1.5} />
+              )}
+            </button>
           </div>
         </div>
 

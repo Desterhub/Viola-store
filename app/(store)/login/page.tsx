@@ -3,9 +3,10 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { User, Lock, ArrowRight, AlertCircle } from "lucide-react";
+import { User, Lock, ArrowRight, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { PillButton } from "@/components/common/PillButton";
 import { Logo } from "@/components/common/Logo";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 function LoginForm() {
@@ -16,10 +17,13 @@ function LoginForm() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     errorParam === "unauthorized" ? "Administrator privileges required to access that area." : null
   );
+
+  const supabase = createClient();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,9 +53,19 @@ function LoginForm() {
         return;
       }
 
+      // Synchronize session with browser client so localStorage & cookies are both active
+      if (data.session) {
+        await supabase.auth.setSession(data.session);
+      } else if (data.email) {
+        await supabase.auth.signInWithPassword({
+          email: data.email,
+          password,
+        });
+      }
+
       toast.success("Welcome back to VIOLA");
 
-      // Role-based target redirect
+      // Target redirect based on role
       let destination = data.redirectUrl || "/";
       if (data.role !== "admin" && data.role !== "staff" && nextParam && !nextParam.includes("/login")) {
         destination = nextParam;
@@ -87,7 +101,7 @@ function LoginForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-medium text-[#181614] mb-1.5">
-            Username
+            Username or Email
           </label>
           <div className="relative">
             <User className="absolute left-4 top-3.5 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.5} />
@@ -95,7 +109,7 @@ function LoginForm() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter your username"
+              placeholder="e.g. harsh or email address"
               required
               autoCapitalize="none"
               autoCorrect="off"
@@ -119,13 +133,25 @@ function LoginForm() {
           <div className="relative">
             <Lock className="absolute left-4 top-3.5 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.5} />
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full h-11 pl-11 pr-4 bg-white rounded-full text-xs text-[#181614] border border-[#E5DFD3] focus:outline-none focus:border-[#C9A227] transition-colors"
+              className="w-full h-11 pl-11 pr-11 bg-white rounded-full text-xs text-[#181614] border border-[#E5DFD3] focus:outline-none focus:border-[#C9A227] transition-colors"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3.5 top-3 text-[#9CA3AF] hover:text-[#181614] transition-colors p-0.5"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+              ) : (
+                <Eye className="w-4 h-4" strokeWidth={1.5} />
+              )}
+            </button>
           </div>
         </div>
 

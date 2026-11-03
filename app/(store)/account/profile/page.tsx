@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { User, Mail, Phone, Lock, Shield } from "lucide-react";
+import { User, Mail, Phone, Lock, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
@@ -11,6 +11,14 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  // Password update states
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+
   const supabase = createClient();
 
   useEffect(() => {
@@ -63,22 +71,51 @@ export default function ProfilePage() {
     }
   };
 
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    setUpdatingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (error) throw error;
+      toast.success("Password updated successfully!");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update password");
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
+
   if (loading) {
     return <div className="p-8 text-xs text-[#736E67]">Loading profile...</div>;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
         <h1 className="text-2xl sm:text-3xl font-medium text-[#181614]">
           My Profile
         </h1>
         <p className="text-xs sm:text-sm text-[#736E67] mt-1">
-          Manage your personal details and account preferences.
+          Manage your personal details and account security.
         </p>
       </div>
 
       <div className="bg-[#F9F7F3] rounded-3xl p-6 sm:p-8 max-w-2xl border border-[#EBE5DB]">
+        <h2 className="text-sm font-medium text-[#181614] mb-4">Personal Details</h2>
         <form onSubmit={handleSave} className="space-y-5 text-xs sm:text-sm">
           <div>
             <label className="block text-xs font-medium text-[#181614] mb-1.5">
@@ -110,7 +147,7 @@ export default function ProfilePage() {
               />
             </div>
             <p className="text-[11px] text-[#9CA3AF] mt-1 pl-1">
-              Registered email associated with your authentication.
+              Registered email associated with your account.
             </p>
           </div>
 
@@ -136,7 +173,83 @@ export default function ProfilePage() {
               disabled={saving}
               className="h-10 px-6 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium transition-all disabled:opacity-50"
             >
-              {saving ? "Saving..." : "Save Changes"}
+              {saving ? "Saving..." : "Save Details"}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Security & Password */}
+      <div className="bg-[#F9F7F3] rounded-3xl p-6 sm:p-8 max-w-2xl border border-[#EBE5DB]">
+        <h2 className="text-sm font-medium text-[#181614] mb-1">Account Security</h2>
+        <p className="text-xs text-[#736E67] mb-5">
+          Update your password to keep your account safe.
+        </p>
+
+        <form onSubmit={handleUpdatePassword} className="space-y-4 text-xs sm:text-sm">
+          <div>
+            <label className="block text-xs font-medium text-[#181614] mb-1.5">
+              New Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.25} />
+              <input
+                type={showPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="w-full h-11 pl-10 pr-11 bg-white border border-[#EBE5DB] rounded-xl text-[#181614] focus:border-[#C9A227] focus:outline-none transition-colors text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#181614] transition-colors p-1"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+                ) : (
+                  <Eye className="w-4 h-4" strokeWidth={1.5} />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#181614] mb-1.5">
+              Confirm New Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.25} />
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                className="w-full h-11 pl-10 pr-11 bg-white border border-[#EBE5DB] rounded-xl text-[#181614] focus:border-[#C9A227] focus:outline-none transition-colors text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#181614] transition-colors p-1"
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+                ) : (
+                  <Eye className="w-4 h-4" strokeWidth={1.5} />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={updatingPassword || !newPassword}
+              className="h-10 px-6 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium transition-all disabled:opacity-50"
+            >
+              {updatingPassword ? "Updating..." : "Update Password"}
             </button>
           </div>
         </form>

@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,7 +19,7 @@ export async function POST(request: NextRequest) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
-    // If no @ is in username, resolve username to email
+    // Resolve username to email if no @ provided
     if (!trimmedUser.includes("@")) {
       if (trimmedUser.toLowerCase() === "admin") {
         emailToUse = "admin@violaaudio.in";
@@ -40,14 +39,15 @@ export async function POST(request: NextRequest) {
             emailToUse = userData.user.email;
           }
         } else {
-          // 2. Search auth.users by email prefix
+          // 2. Search auth.users by email prefix or phone
           const { data: userList } = await adminSupabase.auth.admin.listUsers({
             perPage: 100,
           });
           const match = userList?.users?.find(
             (u) =>
               u.email?.toLowerCase().split("@")[0] === trimmedUser.toLowerCase() ||
-              u.user_metadata?.username?.toLowerCase() === trimmedUser.toLowerCase()
+              u.user_metadata?.username?.toLowerCase() === trimmedUser.toLowerCase() ||
+              u.phone === trimmedUser
           );
 
           if (match?.email) {
@@ -57,23 +57,26 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const cookieStore = cookies();
+    // Prepare response object to collect session cookies
+    let response = NextResponse.json({
+      success: true,
+      email: emailToUse,
+      role: "customer",
+      redirectUrl: "/",
+    });
+
     const supabase = createServerClient(
       supabaseUrl,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
         cookies: {
           getAll() {
-            return cookieStore.getAll();
+            return request.cookies.getAll();
           },
           setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
-            try {
-              cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, options)
-              );
-            } catch {
-              // Ignore in route handlers
-            }
+            cookiesToSet.forEach(({ name, value, options }) =>
+              response.cookies.set(name, value, options)
+            );
           },
         },
       }
@@ -91,7 +94,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get user role
+    // Query role from profiles
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, is_blocked")
@@ -109,11 +112,16 @@ export async function POST(request: NextRequest) {
     const role = profile?.role || "customer";
     const redirectUrl = role === "admin" || role === "staff" ? "/admin" : "/";
 
-    return NextResponse.json({
+    // Return updated JSON with the properly set session cookies
+    response = NextResponse.json({
       success: true,
+      email: emailToUse,
       role,
       redirectUrl,
+      session: authData.session,
     });
+
+    return response;
   } catch (err: any) {
     return NextResponse.json(
       { error: err?.message || "Authentication error" },

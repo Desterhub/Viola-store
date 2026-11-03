@@ -86,7 +86,16 @@ WHERE id = (SELECT id FROM auth.users WHERE email = '${email}');
     user = newUser.user;
     console.log(`User created with ID: ${user.id}`);
   } else {
-    console.log(`User already exists with ID: ${user.id}`);
+    console.log(`User already exists with ID: ${user.id}. Synchronizing password...`);
+    const { error: updateError } = await supabase.auth.admin.updateUserById(user.id, {
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName },
+    });
+    if (updateError) {
+      console.error('Failed to update user password:', updateError.message);
+      process.exit(1);
+    }
   }
 
   // Elevate to admin in profiles

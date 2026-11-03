@@ -214,11 +214,11 @@ export function Header() {
               )}
             </form>
 
-            {/* Admin Quick Portal Pill on Desktop */}
+            {/* Admin Quick Portal Pill on Desktop/Tablet */}
             {mounted && isAdmin && (
               <Link
                 href="/admin/dashboard"
-                className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 bg-[#181614] text-[#E5C158] hover:text-white rounded-full text-xs font-medium border border-[#C9A227]/40 transition-colors shadow-sm"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#181614] text-[#E5C158] hover:text-white rounded-full text-xs font-medium border border-[#C9A227]/40 transition-colors shadow-sm"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#C9A227]" strokeWidth={1.5} />
                 <span>Admin Portal</span>
@@ -411,75 +411,92 @@ export function Header() {
                 )}
               </div>
 
-              {/* 2. Admin Controls Section in Sidebar Drawer */}
+              {/* 2. Standout ADMIN ACCESS Section in Sidebar Drawer */}
               {isAdmin && (
                 <div className="space-y-3">
-                  <p className="text-[11px] font-semibold text-[#C9A227] uppercase tracking-wider flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    Admin Access
-                  </p>
-                  <div className="bg-[#181614] text-white rounded-2xl p-3.5 space-y-1">
-                    <Link
-                      href="/admin/dashboard"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
-                    >
-                      <span className="flex items-center gap-2">
-                        <LayoutDashboard className="w-3.5 h-3.5 text-[#C9A227]" />
-                        Dashboard
-                      </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
-                    </Link>
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-semibold text-[#C9A227] uppercase tracking-wider flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-[#C9A227]" strokeWidth={1.75} />
+                      Admin Control
+                    </p>
+                    <span className="px-2 py-0.5 bg-[#C9A227]/10 text-[#C9A227] text-[10px] font-bold tracking-wider uppercase rounded-full border border-[#C9A227]/30">
+                      ADMINISTRATOR
+                    </span>
+                  </div>
 
+                  {/* Primary High-Impact "ADMIN ACCESS" Button */}
+                  <Link
+                    href="/admin/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full bg-[#181614] hover:bg-black text-white p-3.5 rounded-2xl border border-[#C9A227]/40 shadow-sm flex items-center justify-between group transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#C9A227]/20 border border-[#C9A227]/40 flex items-center justify-center text-[#C9A227]">
+                        <LayoutDashboard className="w-5 h-5" strokeWidth={1.75} />
+                      </div>
+                      <div className="text-left">
+                        <div className="text-xs font-bold text-white tracking-wide">
+                          ADMIN ACCESS
+                        </div>
+                        <p className="text-[10px] text-[#A39E93]">
+                          Enter Full Admin Workspace
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#C9A227] group-hover:translate-x-1 transition-transform" />
+                  </Link>
+
+                  {/* Quick Admin Management Links */}
+                  <div className="bg-[#181614]/5 rounded-2xl p-2.5 border border-[#EBE5DB] space-y-1">
                     <Link
                       href="/admin/products"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
                         <Package className="w-3.5 h-3.5 text-[#C9A227]" />
                         Products Manager
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
                     </Link>
 
                     <Link
                       href="/admin/orders"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
                         <ShoppingBag className="w-3.5 h-3.5 text-[#C9A227]" />
                         Orders
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
                     </Link>
 
                     <Link
                       href="/admin/inventory"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
                         <Sliders className="w-3.5 h-3.5 text-[#C9A227]" />
                         Inventory
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
                     </Link>
 
                     <Link
                       href="/admin/settings"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white hover:bg-white/10 transition-colors"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
                         <Settings className="w-3.5 h-3.5 text-[#C9A227]" />
-                        Settings
+                        Store Settings
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-white/50" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
                     </Link>
 
-                    <div className="pt-1.5">
+                    <div className="pt-1">
                       <Link
                         href="/admin/products/new"
                         onClick={() => setMobileMenuOpen(false)}

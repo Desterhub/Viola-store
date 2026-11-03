@@ -47,18 +47,10 @@ export async function updateSession(request: NextRequest) {
 
   const isPublicApi = pathname.startsWith("/api") || pathname.startsWith("/auth");
 
-  // 1. If user is logged in and visits an auth page (login/signup), redirect away UNLESS on reset-password
+  // 1. If user is logged in and visits an auth page (login/signup), redirect to normal website / UNLESS on reset-password
   if (user && isAuthRoute && pathname !== "/reset-password") {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const target =
-      profile?.role === "admin" || profile?.role === "staff" ? "/admin" : "/";
     const url = request.nextUrl.clone();
-    url.pathname = target;
+    url.pathname = "/";
     return NextResponse.redirect(url);
   }
 
@@ -70,21 +62,6 @@ export async function updateSession(request: NextRequest) {
       url.searchParams.set("next", pathname);
     }
     return NextResponse.redirect(url);
-  }
-
-  // 3. If user IS logged in and visits the root "/" URL
-  if (user && pathname === "/") {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profile?.role === "admin" || profile?.role === "staff") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/admin";
-      return NextResponse.redirect(url);
-    }
   }
 
   // 4. Protect /admin routes (except /admin/login)

@@ -41,6 +41,9 @@ interface TrackItem {
   artist: string;
   genre: "jazz" | "classical" | "vinyl" | "bass";
   highlights: string;
+  frequencyRange: string;
+  testMetric: string;
+  targetAcoustic: string;
 }
 
 const AUDIOPHILE_TRACKS: TrackItem[] = [
@@ -49,7 +52,10 @@ const AUDIOPHILE_TRACKS: TrackItem[] = [
     title: "Kind of Blue (Master Cut)",
     artist: "Miles Davis Quintet",
     genre: "jazz",
-    highlights: "Brass transients, brushed snare, and upright bass realism",
+    highlights: "Brass transients, brushed snare, and upright acoustic bass realism",
+    frequencyRange: "120 Hz — 14 kHz",
+    testMetric: "Acoustic Timbre & Transients",
+    targetAcoustic: "Natural Vocal & Brass Warmth",
   },
   {
     id: "classical",
@@ -57,6 +63,9 @@ const AUDIOPHILE_TRACKS: TrackItem[] = [
     artist: "London Philharmonic Orchestra",
     genre: "classical",
     highlights: "Full symphonic dynamic range from whisper to crescendo",
+    frequencyRange: "40 Hz — 18 kHz",
+    testMetric: "Symphonic Staging & Headroom",
+    targetAcoustic: "Instrument Layering & Separation",
   },
   {
     id: "vinyl",
@@ -64,6 +73,9 @@ const AUDIOPHILE_TRACKS: TrackItem[] = [
     artist: "Fleetwood Mac",
     genre: "vinyl",
     highlights: "Warm analog midrange presence and authentic vinyl texture",
+    frequencyRange: "60 Hz — 12 kHz",
+    testMetric: "Phono & Tube Harmonics",
+    targetAcoustic: "Analog Vinyl Surface Depth",
   },
   {
     id: "bass",
@@ -71,6 +83,9 @@ const AUDIOPHILE_TRACKS: TrackItem[] = [
     artist: "Hans Zimmer & London Voices",
     genre: "bass",
     highlights: "30Hz organ pedals and sub-bass atmospheric weight",
+    frequencyRange: "20 Hz — 120 Hz",
+    testMetric: "Sub-Bass Cone Excursion",
+    targetAcoustic: "Subterranean Sub-Acoustic Punch",
   },
 ];
 
@@ -288,28 +303,58 @@ export function SoundLabAudition() {
           </button>
         </div>
 
-        {/* 4 Track Selector Pills */}
+        {/* 4 Track Selector Cards with Distinct Acoustic Test Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {AUDIOPHILE_TRACKS.map((t) => (
             <button
               key={t.id}
               onClick={() => changeTrack(t)}
-              className={`p-3.5 rounded-2xl text-left border transition-all ${
+              className={`p-3.5 rounded-2xl text-left border transition-all flex flex-col justify-between ${
                 selectedTrack.id === t.id
-                  ? "bg-[#C9A227]/15 border-[#C9A227] text-white shadow-sm"
+                  ? "bg-[#C9A227]/15 border-[#C9A227] text-white shadow-md ring-1 ring-[#C9A227]"
                   : "bg-white/5 border-white/10 hover:bg-white/10 text-white/70"
               }`}
             >
-              <div className="flex items-center justify-between text-[10px] text-[#A39E93] mb-1 font-mono uppercase">
-                <span>{t.genre}</span>
-                {selectedTrack.id === t.id && isPlaying && (
-                  <span className="text-[#C9A227] animate-pulse">● PLAYING</span>
-                )}
+              <div>
+                <div className="flex items-center justify-between text-[10px] text-[#A39E93] mb-1 font-mono uppercase">
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-[#E5C158] font-bold">
+                    {t.genre}
+                  </span>
+                  <span className="text-[10px] text-[#A39E93]">{t.frequencyRange}</span>
+                </div>
+                <p className="text-xs font-semibold text-white truncate mt-1">{t.title}</p>
+                <p className="text-[11px] text-[#D8D2C5] truncate">{t.artist}</p>
               </div>
-              <p className="text-xs font-semibold text-white truncate">{t.title}</p>
-              <p className="text-[11px] text-[#D8D2C5] truncate mt-0.5">{t.artist}</p>
+
+              <div className="pt-2 mt-2 border-t border-white/10 space-y-0.5">
+                <span className="text-[10px] text-[#E5C158] font-medium block">
+                  {t.testMetric}
+                </span>
+                <span className="text-[10px] text-[#A39E93] line-clamp-1">
+                  {t.targetAcoustic}
+                </span>
+              </div>
             </button>
           ))}
+        </div>
+
+        {/* Selected Track Detailed Acoustic Guide */}
+        <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start sm:items-center gap-2">
+            <span className="px-2 py-0.5 rounded-full bg-[#C9A227]/20 text-[#E5C158] text-[10px] font-bold uppercase shrink-0">
+              Active Acoustic Benchmark
+            </span>
+            <span className="text-white font-medium">
+              {selectedTrack.title} ({selectedTrack.genre.toUpperCase()})
+            </span>
+            <span className="hidden md:inline text-[#A39E93]">—</span>
+            <span className="text-[11px] text-[#D8D2C5]">
+              {selectedTrack.highlights}
+            </span>
+          </div>
+          <span className="text-[10px] text-[#C9A227] font-mono shrink-0">
+            Target Passband: {selectedTrack.frequencyRange}
+          </span>
         </div>
       </div>
 

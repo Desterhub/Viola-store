@@ -148,17 +148,27 @@ class SoundLabEngine {
   // Play realistic acoustic chord progressions matching genre
   public start(track: string = "jazz") {
     this.initContext();
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume();
+    }
     if (!this.ctx || !this.tubeShaper) return;
 
     this.stop();
     this.isPlaying = true;
     this.currentTrack = track;
 
+    // Track-specific atmospheric texture
+    if (track === "vinyl") {
+      this.setVinylCrackle(0.35);
+    } else {
+      this.setVinylCrackle(0);
+    }
+
     this.applyAcousticSettings();
 
     // Procedural Audiophile Instrument Harmonics
     // Generates lush chords, acoustic bass, warm vibraphone, and dynamic peaks
-    const tempo = track === "classical" ? 80 : track === "vinyl" ? 92 : track === "bass" ? 70 : 88;
+    const tempo = track === "classical" ? 76 : track === "vinyl" ? 92 : track === "bass" ? 64 : 88;
     const beatMs = (60 / tempo) * 1000;
 
     let step = 0;
@@ -232,6 +242,7 @@ class SoundLabEngine {
 
   public stop() {
     this.isPlaying = false;
+    this.setVinylCrackle(0);
     if (this.loopInterval) {
       clearInterval(this.loopInterval);
       this.loopInterval = null;

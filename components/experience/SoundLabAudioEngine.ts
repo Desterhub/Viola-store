@@ -21,7 +21,8 @@ class SoundLabEngine {
   private analyser: AnalyserNode | null = null;
   private vinylCrackleGain: GainNode | null = null;
   private crackleSource: AudioBufferSourceNode | null = null;
-  private loopInterval: any = null;
+  private audioElement: HTMLAudioElement | null = null;
+  private mediaSource: MediaElementAudioSourceNode | null = null;
 
   // Initialize Web Audio Context and DSP Chain
   public initContext() {
@@ -35,7 +36,7 @@ class SoundLabEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.85;
 
-      // Bus Gain collecting all instrument sources
+      // Bus Gain collecting all instrument and audio sources
       this.busGain = this.ctx.createGain();
       this.busGain.gain.value = 1.0;
 
@@ -84,6 +85,23 @@ class SoundLabEngine {
 
       this.analyser.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
+
+      // Connect HTMLAudioElement into DSP bus for real song streaming
+      if (!this.audioElement) {
+        this.audioElement = new Audio();
+        this.audioElement.loop = true;
+        this.audioElement.preload = "auto";
+        this.audioElement.crossOrigin = "anonymous";
+      }
+
+      if (this.audioElement && !this.mediaSource) {
+        try {
+          this.mediaSource = this.ctx.createMediaElementSource(this.audioElement);
+          this.mediaSource.connect(this.busGain);
+        } catch (err) {
+          console.warn("createMediaElementSource note:", err);
+        }
+      }
 
       // Setup vinyl crackle buffer
       this.initVinylCrackle();
@@ -158,16 +176,16 @@ class SoundLabEngine {
     }
   }
 
-  // Play realistic acoustic chord progressions matching genre
+  // Play genuine high-fidelity audiophile studio tracks through the DSP chain
   public start(track: string = "jazz") {
     this.unlockAudio();
     if (!this.ctx || !this.busGain) return;
 
-    this.stop();
     this.isPlaying = true;
+    const prevTrack = this.currentTrack;
     this.currentTrack = track;
 
-    // Atmospheric crackle on vinyl track
+    // Atmospheric vinyl dust crackle on vinyl track
     if (track === "vinyl") {
       this.setVinylCrackle(0.35);
     } else {
@@ -176,118 +194,38 @@ class SoundLabEngine {
 
     this.applyAcousticSettings();
 
-    // Distinct musical chord progressions and tempos per genre
-    const tempo = track === "classical" ? 72 : track === "vinyl" ? 92 : track === "bass" ? 64 : 88;
-    const beatMs = (60 / tempo) * 1000;
-
-    let step = 0;
-    const playStep = () => {
-      if (!this.isPlaying || !this.ctx || !this.busGain) return;
-
-      try {
-        // Safe 30ms lookahead time ensures Safari never encounters past timestamps
-        const now = this.ctx.currentTime + 0.03;
-        const dur = (beatMs / 1000) * 1.6;
-
-        // Distinct root notes per genre:
-        // Jazz: Cmaj9 -> Am7 -> Dm9 -> G13 (Warm acoustic swing)
-        // Classical: C -> Em -> Am -> F (Symphonic Debussy impressionism)
-        // Vinyl: Dreams style Fmaj7 -> G6 progression
-        // Bass: Deep 35Hz - 55Hz subterranean cinematic pedal tones
-        const rootNotes =
-          track === "jazz"
-            ? [130.81, 146.83, 164.81, 174.61, 196.0, 220.0]
-            : track === "classical"
-            ? [130.81, 164.81, 196.0, 220.0, 261.63]
-            : track === "bass"
-            ? [43.65, 55.0, 65.41, 73.42] // F1, A1, C2, D2
-            : [110.0, 130.81, 146.83, 164.81]; // A2, C3, D3, E3
-
-        const baseFreq = rootNotes[step % rootNotes.length];
-
-        // 1. Primary Instrument Oscillator (Warm body)
-        const osc1 = this.ctx.createOscillator();
-        const osc1Gain = this.ctx.createGain();
-
-        // Waveform selection
-        osc1.type =
-          track === "jazz"
-            ? "triangle"
-            : track === "classical"
-            ? "sine"
-            : track === "vinyl"
-            ? "triangle"
-            : "sine";
-
-        osc1.frequency.setValueAtTime(baseFreq * 2, now);
-
-        // Linear ramps: 100% compatible with Safari WebKit
-        osc1Gain.gain.setValueAtTime(0, now);
-        osc1Gain.gain.linearRampToValueAtTime(this.isTubeAmp ? 0.38 : 0.32, now + 0.06);
-        osc1Gain.gain.linearRampToValueAtTime(0.01, now + dur);
-        osc1Gain.gain.setValueAtTime(0, now + dur + 0.02);
-
-        osc1.connect(osc1Gain);
-        osc1Gain.connect(this.busGain);
-        osc1.start(now);
-        osc1.stop(now + dur + 0.05);
-
-        // 2. Harmonic Upper Extension (Air, Strings, Transients)
-        const osc2 = this.ctx.createOscillator();
-        const osc2Gain = this.ctx.createGain();
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(
-          track === "classical" ? baseFreq * 2.5 : baseFreq * 3,
-          now
-        );
-
-        osc2Gain.gain.setValueAtTime(0, now);
-        osc2Gain.gain.linearRampToValueAtTime(0.18, now + 0.08);
-        osc2Gain.gain.linearRampToValueAtTime(0.01, now + dur * 0.9);
-        osc2Gain.gain.setValueAtTime(0, now + dur);
-
-        osc2.connect(osc2Gain);
-        osc2Gain.connect(this.busGain);
-        osc2.start(now);
-        osc2.stop(now + dur + 0.05);
-
-        // 3. Sub-Bass Fundamental (Acoustic Upright / Subwoofer Driver)
-        const subOsc = this.ctx.createOscillator();
-        const subOscGain = this.ctx.createGain();
-        subOsc.type = "sine";
-        subOsc.frequency.setValueAtTime(
-          track === "bass" ? baseFreq : baseFreq * 0.5,
-          now
-        );
-
-        const subAmp = track === "bass" ? 0.65 : 0.45;
-        subOscGain.gain.setValueAtTime(0, now);
-        subOscGain.gain.linearRampToValueAtTime(subAmp, now + 0.05);
-        subOscGain.gain.linearRampToValueAtTime(0.01, now + dur * 0.85);
-        subOscGain.gain.setValueAtTime(0, now + dur);
-
-        subOsc.connect(subOscGain);
-        subOscGain.connect(this.busGain);
-        subOsc.start(now);
-        subOsc.stop(now + dur + 0.05);
-
-        step++;
-      } catch (err) {
-        console.warn("SoundLab audio step notice:", err);
-      }
+    const trackFiles: Record<string, string> = {
+      jazz: "/audio/jazz.mp3",
+      classical: "/audio/classical.mp3",
+      vinyl: "/audio/vinyl.mp3",
+      bass: "/audio/bass.mp3",
     };
 
-    // Trigger first note immediately so there is zero delay on click
-    playStep();
-    this.loopInterval = setInterval(playStep, beatMs);
+    const targetSrc = trackFiles[track] || trackFiles.jazz;
+
+    if (this.audioElement) {
+      const currentSrc = this.audioElement.getAttribute("src") || this.audioElement.src || "";
+      if (!currentSrc.includes(targetSrc) || prevTrack !== track) {
+        this.audioElement.src = targetSrc;
+        this.audioElement.currentTime = 0;
+      }
+
+      const playPromise = this.audioElement.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((err) => {
+          console.warn("Audio element play error:", err);
+        });
+      }
+    }
   }
 
   public stop() {
     this.isPlaying = false;
     this.setVinylCrackle(0);
-    if (this.loopInterval) {
-      clearInterval(this.loopInterval);
-      this.loopInterval = null;
+    if (this.audioElement) {
+      try {
+        this.audioElement.pause();
+      } catch {}
     }
   }
 

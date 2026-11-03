@@ -54,12 +54,18 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // 2. If user is NOT logged in and tries to access anything other than auth pages or public APIs
-  if (!user && !isAuthRoute && !isPublicApi) {
+  // 2. Protected routes that require customer login:
+  // - Purchase process: /checkout
+  // - Customer Account area: /account and /account/*
+  const isCustomerProtectedRoute =
+    pathname.startsWith("/account") || pathname === "/checkout";
+
+  if (!user && isCustomerProtectedRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    if (pathname !== "/") {
-      url.searchParams.set("next", pathname);
+    url.searchParams.set("next", pathname);
+    if (pathname === "/checkout") {
+      url.searchParams.set("reason", "purchase");
     }
     return NextResponse.redirect(url);
   }

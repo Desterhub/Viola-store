@@ -14,6 +14,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next");
   const errorParam = searchParams.get("error");
+  const reasonParam = searchParams.get("reason");
+  const isPurchaseFlow = reasonParam === "purchase" || nextParam === "/checkout";
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -89,6 +91,13 @@ function LoginForm() {
         <p className="text-xs text-[#736E67]">
           Enter your credentials to access the VIOLA platform.
         </p>
+
+        {isPurchaseFlow && !errorMsg && (
+          <div className="p-3 bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] rounded-xl text-xs flex items-center gap-2 text-left mt-3">
+            <Lock className="w-4 h-4 shrink-0 text-[#C9A227]" />
+            <span>Please sign in or create an account to proceed with your order.</span>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="p-3 bg-[#FEE2E2] text-[#B91C1C] rounded-xl text-xs flex items-center gap-2 text-left mt-3">
@@ -171,7 +180,10 @@ function LoginForm() {
 
       <div className="text-center pt-6 mt-6 border-t border-[#EBE5DB] text-xs text-[#736E67]">
         Don't have an account?{" "}
-        <Link href="/signup" className="font-semibold text-[#181614] hover:underline">
+        <Link
+          href={nextParam ? `/signup?next=${encodeURIComponent(nextParam)}` : "/signup"}
+          className="font-semibold text-[#181614] hover:underline"
+        >
           Create an Account
         </Link>
       </div>

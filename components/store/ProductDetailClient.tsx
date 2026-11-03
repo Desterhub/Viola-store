@@ -17,6 +17,8 @@ import {
 import { formatINR } from "@/lib/utils/currency";
 import { useCart } from "@/hooks/useCart";
 import { useWishlist } from "@/hooks/useWishlist";
+import { useAuth } from "@/hooks/useAuth";
+import { AuthPurchaseModal } from "@/components/store/AuthPurchaseModal";
 import { toast } from "sonner";
 
 interface SpecItem {
@@ -46,6 +48,8 @@ interface ProductData {
 
 export function ProductDetailClient({ product }: { product: ProductData }) {
   const router = useRouter();
+  const { user } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const addItem = useCart((state) => state.addItem);
   const toggleWishlist = useWishlist((state) => state.toggleWishlist);
   const isInWishlist = useWishlist((state) => state.isInWishlist(product.id));
@@ -105,6 +109,12 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
       price: effectivePrice,
       image: product.main_image_url || undefined,
     });
+
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+
     router.push("/checkout");
   };
 
@@ -474,6 +484,13 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
           </div>
         )}
       </div>
+
+      {/* Auth Purchase Modal for non-logged in users */}
+      <AuthPurchaseModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        nextUrl="/checkout"
+      />
     </div>
   );
 }

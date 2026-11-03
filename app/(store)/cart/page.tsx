@@ -6,10 +6,14 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/hooks/useAuth";
 import { formatINR } from "@/lib/utils/currency";
+import { AuthPurchaseModal } from "@/components/store/AuthPurchaseModal";
 
 export default function CartPage() {
   const router = useRouter();
+  const { user } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const { items, updateQuantity, removeItem, clearCart, getSubtotal } = useCart();
   const [mounted, setMounted] = useState(false);
 
@@ -145,7 +149,13 @@ export default function CartPage() {
             </div>
 
             <button
-              onClick={() => router.push("/checkout")}
+              onClick={() => {
+                if (!user) {
+                  setAuthModalOpen(true);
+                  return;
+                }
+                router.push("/checkout");
+              }}
               className="w-full h-11 bg-[#111111] text-white hover:bg-[#222222] rounded-full text-xs font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
             >
               <span>Proceed to Checkout</span>
@@ -158,6 +168,13 @@ export default function CartPage() {
           </div>
         </div>
       )}
+
+      {/* Auth Purchase Modal for non-logged in users */}
+      <AuthPurchaseModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        nextUrl="/checkout"
+      />
     </div>
   );
 }

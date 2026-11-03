@@ -1,16 +1,32 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/hooks/useAuth";
 import { formatINR } from "@/lib/utils/currency";
 import { PillButton } from "@/components/common/PillButton";
+import { AuthPurchaseModal } from "@/components/store/AuthPurchaseModal";
 
 export function SlideOverCart() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const { items, isOpen, closeCart, updateQty, removeItem, getSubtotal } = useCart();
   const subtotal = getSubtotal();
+
+  const handleCheckoutClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    closeCart();
+    router.push("/checkout");
+  };
 
   if (!isOpen) return null;
 
@@ -146,8 +162,9 @@ export function SlideOverCart() {
                     View Cart
                   </PillButton>
                 </Link>
-                <Link href="/checkout" onClick={closeCart} className="w-full">
+                <div className="w-full">
                   <PillButton
+                    onClick={handleCheckoutClick}
                     variant="primary"
                     className="w-full"
                     icon={<ArrowRight className="w-4 h-4" strokeWidth={1.5} />}
@@ -155,12 +172,19 @@ export function SlideOverCart() {
                   >
                     Checkout
                   </PillButton>
-                </Link>
+                </div>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {/* Auth Purchase Modal for non-logged in guests */}
+      <AuthPurchaseModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        nextUrl="/checkout"
+      />
     </div>
   );
 }

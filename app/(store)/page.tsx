@@ -249,7 +249,7 @@ export default async function HomePage() {
               >
                 <div>
                   {/* Compact Visual Space Image Header */}
-                  <div className="relative h-36 sm:h-44 w-full overflow-hidden bg-[#181614]">
+                  <div className="relative h-28 sm:h-36 w-full overflow-hidden bg-[#181614]">
                     <Image
                       src={space.image}
                       alt={space.title}
@@ -260,34 +260,34 @@ export default async function HomePage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
                     {/* Floating Badges */}
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                      <div className="w-8 h-8 rounded-xl bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
-                        <Icon className="w-4 h-4 text-gold" strokeWidth={1.5} />
+                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                      <div className="w-7 h-7 rounded-lg bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white">
+                        <Icon className="w-3.5 h-3.5 text-gold" strokeWidth={1.5} />
                       </div>
-                      <span className="px-2.5 py-0.5 bg-black/55 backdrop-blur-md text-white/95 border border-white/20 rounded-full text-[10px] font-medium tracking-wide">
+                      <span className="px-2 py-0.5 bg-black/55 backdrop-blur-md text-white/95 border border-white/20 rounded-full text-[10px] font-medium tracking-wide">
                         {space.roomSize}
                       </span>
                     </div>
 
                     {/* Bottom Title on Image */}
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <h3 className="text-base sm:text-lg font-medium text-white drop-shadow-sm">
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                      <h3 className="text-sm sm:text-base font-medium text-white drop-shadow-sm">
                         {space.title}
                       </h3>
-                      <p className="text-[11px] text-white/80 line-clamp-1 mt-0.5 font-light">
+                      <p className="text-[10px] sm:text-[11px] text-white/80 line-clamp-1 mt-0.5 font-light">
                         {space.tagline}
                       </p>
                     </div>
                   </div>
 
                   {/* Structured Specifications & Placement Guide */}
-                  <div className="p-4 sm:p-5">
-                    <div className="space-y-2.5 text-xs text-[#181614]">
+                  <div className="p-3.5 sm:p-4">
+                    <div className="space-y-2 text-xs text-[#181614]">
                       <div className="flex items-start gap-2">
                         <Sliders className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
                         <div>
                           <span className="font-medium text-[#736E67]">Acoustic Placement: </span>
-                          <span className="text-[#181614] leading-relaxed">{space.placement}</span>
+                          <span className="text-[#181614] leading-relaxed text-[11px] sm:text-xs">{space.placement}</span>
                         </div>
                       </div>
 
@@ -295,7 +295,7 @@ export default async function HomePage() {
                         <Sparkles className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" strokeWidth={1.5} />
                         <div>
                           <span className="font-medium text-[#736E67]">Recommended Synergy: </span>
-                          <span className="text-[#181614] font-medium">{space.recommendedGear}</span>
+                          <span className="text-[#181614] font-medium text-[11px] sm:text-xs">{space.recommendedGear}</span>
                         </div>
                       </div>
                     </div>
@@ -303,16 +303,16 @@ export default async function HomePage() {
                 </div>
 
                 {/* Bottom Bar: Synergy & Explore CTA */}
-                <div className="px-4 sm:px-5 pb-4 pt-0 flex items-center justify-between mt-auto">
-                  <span className="text-[11px] text-[#736E67] italic font-serif">
+                <div className="px-3.5 sm:px-4 pb-3.5 pt-0 flex items-center justify-between mt-auto">
+                  <span className="text-[10px] sm:text-[11px] text-[#736E67] italic font-serif">
                     {space.synergy}
                   </span>
                   <Link
                     href={`/shop/${space.categorySlug}?${space.filterParam}`}
-                    className="h-7 px-3.5 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02]"
+                    className="h-7 px-3 bg-[#181614] text-white hover:bg-black rounded-full text-[11px] font-medium inline-flex items-center gap-1 transition-all shadow-sm hover:scale-[1.02]"
                   >
                     <span>Explore Space</span>
-                    <span className="text-sm">→</span>
+                    <span className="text-xs">→</span>
                   </Link>
                 </div>
               </div>
@@ -345,7 +345,7 @@ export default async function HomePage() {
             >
               <div>
                 {/* Compact Visual Engineering Innovation Photo */}
-                <div className="relative h-32 sm:h-36 w-full overflow-hidden bg-[#181614]">
+                <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-[#181614]">
                   <Image
                     src={brand.image}
                     alt={brand.name}
@@ -356,7 +356,7 @@ export default async function HomePage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
                   {/* Floating Badges */}
-                  <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                  <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
                     <span className="text-[9px] font-semibold uppercase tracking-wider text-gold px-2 py-0.5 bg-black/60 backdrop-blur-md rounded-full border border-gold/30">
                       {brand.badge}
                     </span>
@@ -365,20 +365,20 @@ export default async function HomePage() {
                     </span>
                   </div>
 
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5">
-                    <h3 className="text-base font-medium text-white drop-shadow-sm">
+                  <div className="absolute bottom-2 left-2 right-2">
+                    <h3 className="text-sm font-medium text-white drop-shadow-sm">
                       {brand.name}
                     </h3>
                   </div>
                 </div>
 
                 {/* Content */}
-                <div className="p-4">
-                  <blockquote className="text-[11px] italic text-[#736E67] pl-2.5 border-l-2 border-gold mb-3 leading-relaxed">
+                <div className="p-3.5 sm:p-4">
+                  <blockquote className="text-[11px] italic text-[#736E67] pl-2.5 border-l-2 border-gold mb-2.5 leading-relaxed">
                     "{brand.philosophy}"
                   </blockquote>
 
-                  <div className="pt-2.5 border-t border-[#EBE5DB] space-y-0.5">
+                  <div className="pt-2 border-t border-[#EBE5DB] space-y-0.5">
                     <span className="text-[10px] text-[#736E67] font-medium block">
                       Engineering Innovation:
                     </span>
@@ -389,7 +389,7 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div className="px-4 pb-3.5 pt-0 flex justify-end mt-auto">
+              <div className="px-3.5 sm:px-4 pb-3 pt-0 flex justify-end mt-auto">
                 <Link
                   href={`/shop?brand=${brand.brandSlug}`}
                   className="text-xs font-medium text-[#181614] hover:text-[#C9A227] flex items-center gap-1 transition-colors"

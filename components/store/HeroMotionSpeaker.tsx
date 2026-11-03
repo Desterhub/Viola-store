@@ -145,14 +145,14 @@ export function HeroMotionSpeaker({
       </div>
 
       {/* 2. FOREGROUND CONTENT CONTAINER */}
-      <div className="relative z-30 max-w-[1280px] mx-auto px-4 sm:px-6 h-[390px] md:h-[320px] lg:h-[340px] flex flex-col justify-between py-6 sm:py-7">
+      <div className="relative z-30 max-w-[1280px] mx-auto px-4 sm:px-6 h-[240px] sm:h-[260px] md:h-[280px] lg:h-[300px] flex flex-col justify-between py-3.5 sm:py-5">
         {/* Top Text Block */}
-        <div className="max-w-xl md:max-w-[46%] pt-1">
+        <div className="max-w-xl md:max-w-[48%]">
           <h1
-            className="text-white uppercase font-light tracking-[0.12em] leading-[1.12]"
+            className="text-white uppercase font-light tracking-[0.12em] leading-[1.08]"
             style={{
               fontFamily: "var(--font-poppins)",
-              fontSize: "clamp(26px, 2.9vw, 42px)",
+              fontSize: "clamp(22px, 2.5vw, 36px)",
               fontWeight: 300,
             }}
           >
@@ -164,28 +164,28 @@ export function HeroMotionSpeaker({
           </h1>
 
           {/* Short gold divider */}
-          <div className="w-[40px] h-[2px] bg-[#C9A227] rounded-full my-2.5" />
+          <div className="w-[34px] h-[2px] bg-[#C9A227] rounded-full my-1.5 sm:my-2" />
 
-          <p className="text-[13px] sm:text-[14px] text-white/80 font-normal tracking-wide max-w-md leading-relaxed">
+          <p className="text-[12px] sm:text-[13px] text-white/80 font-normal tracking-wide max-w-md leading-snug line-clamp-2">
             Curated Masterpieces. Acoustic Architecture for Every Space. Experience live transducer dynamics.
           </p>
         </div>
 
         {/* Bottom of Hero: Brand Logos Row and View all Brands CTA */}
-        <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4 mt-6">
-          <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar py-1">
+        <div className="pt-2 sm:pt-2.5 border-t border-white/10 flex items-center justify-between gap-3 mt-1.5 sm:mt-2">
+          <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar py-0.5">
             {brandsList.map((brand) => (
               <div key={brand.slug} className="shrink-0 flex items-center">
                 {brand.logo_url ? (
                   <Image
                     src={brand.logo_url}
                     alt={brand.name}
-                    width={80}
-                    height={20}
-                    className="h-[18px] sm:h-[20px] w-auto object-contain grayscale brightness-0 invert opacity-85 hover:opacity-100 transition-opacity"
+                    width={70}
+                    height={18}
+                    className="h-[16px] sm:h-[18px] w-auto object-contain grayscale brightness-0 invert opacity-85 hover:opacity-100 transition-opacity"
                   />
                 ) : (
-                  <span className="text-[12px] sm:text-[13px] font-medium uppercase tracking-[0.08em] text-white/90 hover:text-white transition-colors whitespace-nowrap">
+                  <span className="text-[11px] sm:text-[12px] font-medium uppercase tracking-[0.08em] text-white/90 hover:text-white transition-colors whitespace-nowrap">
                     {brand.name}
                   </span>
                 )}
@@ -194,9 +194,9 @@ export function HeroMotionSpeaker({
           </div>
 
           {/* White pill "View all Brands →" */}
-          <div className="shrink-0 pl-2">
+          <div className="shrink-0 pl-1.5">
             <Link href="/brands">
-              <button className="h-8 px-4 bg-white text-[#181614] hover:bg-[#F9F7F3] rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02] whitespace-nowrap">
+              <button className="h-7 sm:h-8 px-3 sm:px-4 bg-white text-[#181614] hover:bg-[#F9F7F3] rounded-full text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02] whitespace-nowrap">
                 <span>View all Brands</span>
                 <span className="text-sm">→</span>
               </button>

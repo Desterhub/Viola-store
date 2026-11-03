@@ -191,6 +191,9 @@ export function SoundLabAudition() {
 
   // Toggle playback
   const togglePlay = () => {
+    // Immediate synchronous Safari Web Audio hardware unlock
+    soundLab.unlockAudio();
+
     if (!isPlaying) {
       soundLab.start(selectedTrack.genre);
       soundLab.setTubeAmp(tubeAmp);
@@ -207,6 +210,7 @@ export function SoundLabAudition() {
   };
 
   const changeTrack = (track: TrackItem) => {
+    soundLab.unlockAudio();
     setSelectedTrack(track);
     if (isPlaying) {
       soundLab.start(track.genre);

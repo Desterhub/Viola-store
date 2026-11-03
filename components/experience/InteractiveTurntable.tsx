@@ -130,6 +130,7 @@ export function InteractiveTurntable() {
 
   // Handle platter power
   const togglePower = () => {
+    soundLab.unlockAudio();
     const nextPower = !powerOn;
     setPowerOn(nextPower);
     if (!nextPower) {
@@ -146,6 +147,7 @@ export function InteractiveTurntable() {
 
   // Handle dropping / lifting tonearm needle
   const handleNeedleToggle = () => {
+    soundLab.unlockAudio();
     if (!powerOn) {
       toast.error("Turn ON the platter motor first to spin the vinyl.");
       return;

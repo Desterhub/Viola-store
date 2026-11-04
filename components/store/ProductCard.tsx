@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, ShoppingBag } from "lucide-react";
+import { Heart, ShoppingBag, Scale } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { useCart } from "@/hooks/useCart";
 import { useWishlist } from "@/hooks/useWishlist";
+import { useCompare } from "@/hooks/useCompare";
 import { cn } from "@/lib/utils/cn";
 import { toast } from "sonner";
 
@@ -38,6 +39,8 @@ export function ProductCard({
   const addItem = useCart((state) => state.addItem);
   const toggleWishlist = useWishlist((state) => state.toggleWishlist);
   const isInWishlist = useWishlist((state) => state.isInWishlist(id));
+  const toggleCompare = useCompare((state) => state.toggleCompare);
+  const isInCompare = useCompare((state) => state.isInCompare(id));
 
   const effectivePrice = priceDiscounted || priceMrp;
 
@@ -73,9 +76,35 @@ export function ProductCard({
         className
       )}
     >
-      {/* Optional Top Wishlist Icon (shown on catalog page) */}
-      {showWishlist && (
-        <div className="flex justify-end w-full mb-1 z-10">
+      {/* Top Action Row: Compare Toggle & Wishlist */}
+      <div className="flex justify-between items-center w-full mb-1 z-10">
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleCompare({
+              id,
+              name,
+              slug,
+              price_mrp: priceMrp,
+              price_discounted: priceDiscounted,
+              main_image_url: mainImageUrl,
+              brand_name: brandName,
+            });
+          }}
+          className={cn(
+            "p-1.5 rounded-full text-xs transition-all flex items-center gap-1",
+            isInCompare
+              ? "bg-[#C9A227] text-black font-semibold shadow-xs"
+              : "text-[#6B7280] hover:text-[#111111] hover:bg-white/80"
+          )}
+          title={isInCompare ? "In Comparison (Click to remove)" : "Compare Specs"}
+        >
+          <Scale className="w-3.5 h-3.5" strokeWidth={1.5} />
+          {isInCompare && <span className="text-[10px] pr-1">Compared</span>}
+        </button>
+
+        {showWishlist && (
           <button
             onClick={handleWishlistToggle}
             className="p-1.5 text-[#6B7280] hover:text-[#111111] transition-colors rounded-full hover:bg-white/80"
@@ -86,8 +115,8 @@ export function ProductCard({
               strokeWidth={1.25}
             />
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Main product card clickable link */}
       <Link href={`/product/${slug}`} className="flex-1 flex flex-col">

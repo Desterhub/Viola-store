@@ -11,9 +11,11 @@ import {
   Check,
   ShoppingBag,
   Package,
+  Award,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
+import { CertificateModal } from "@/components/account/CertificateModal";
 import { toast } from "sonner";
 
 interface OrderItem {
@@ -45,6 +47,7 @@ export default function MyOrdersPage() {
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [supportModalOrder, setSupportModalOrder] = useState<string | null>(null);
   const [supportMessage, setSupportMessage] = useState("");
+  const [certificateOrder, setCertificateOrder] = useState<RealOrder | null>(null);
   const supabase = createClient();
 
   useEffect(() => {
@@ -286,6 +289,13 @@ export default function MyOrdersPage() {
                     {/* Action buttons */}
                     <div className="pt-2 flex flex-wrap gap-3 justify-end">
                       <button
+                        onClick={() => setCertificateOrder(order)}
+                        className="h-9 px-4 bg-white border border-[#C9A227] text-[#181614] hover:bg-[#FDFBF7] rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+                      >
+                        <Award className="w-3.5 h-3.5 text-[#C9A227]" />
+                        <span>Certificate & Calibration</span>
+                      </button>
+                      <button
                         onClick={() => handleDownloadInvoice(order.id)}
                         className="h-9 px-4 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5"
                       >
@@ -299,6 +309,14 @@ export default function MyOrdersPage() {
             );
           })}
         </div>
+      )}
+
+      {/* Feature 5: Digital Certificate of Authenticity & Calibration Guide Modal */}
+      {certificateOrder && (
+        <CertificateModal
+          order={certificateOrder}
+          onClose={() => setCertificateOrder(null)}
+        />
       )}
     </div>
   );

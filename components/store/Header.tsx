@@ -576,11 +576,23 @@ export function Header() {
                         VIOLA SOUND LAB
                       </div>
                       <p className="text-[10px] text-[#A39E93]">
-                        Audition, Turntable, Rig Builder & Room
+                        Audition, Sound DNA Matcher & Rig Builder
                       </p>
                     </div>
                   </div>
                   <ArrowRight className="w-4 h-4 text-[#C9A227] group-hover:translate-x-1 transition-transform" />
+                </Link>
+
+                <Link
+                  href="/experience?tab=dna"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full bg-[#FCFAF6] hover:bg-white text-[#181614] p-3 rounded-2xl border border-[#C9A227]/40 flex items-center justify-between text-xs font-medium transition-all shadow-2xs"
+                >
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#C9A227]" />
+                    <span>60-Sec Sound DNA Matcher</span>
+                  </span>
+                  <span className="text-[10px] text-[#C9A227] font-semibold">Start Quiz →</span>
                 </Link>
               </div>
             </div>

@@ -7,18 +7,20 @@ import { SoundLabAudition } from "@/components/experience/SoundLabAudition";
 import { InteractiveTurntable } from "@/components/experience/InteractiveTurntable";
 import { RigBuilder } from "@/components/experience/RigBuilder";
 import { RoomAcousticVisualizer } from "@/components/experience/RoomAcousticVisualizer";
+import { SoundDNAQuiz } from "@/components/experience/SoundDNAQuiz";
 
 function ExperienceContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
 
-  const [activeTab, setActiveTab] = useState<"lab" | "turntable" | "rig" | "room">("lab");
+  const [activeTab, setActiveTab] = useState<"lab" | "turntable" | "rig" | "room" | "dna">("lab");
 
   useEffect(() => {
     if (tabParam === "turntable") setActiveTab("turntable");
     else if (tabParam === "rig-builder" || tabParam === "rig") setActiveTab("rig");
     else if (tabParam === "room" || tabParam === "acoustics") setActiveTab("room");
     else if (tabParam === "sound-lab" || tabParam === "lab") setActiveTab("lab");
+    else if (tabParam === "dna" || tabParam === "quiz") setActiveTab("dna");
   }, [tabParam]);
 
   return (
@@ -33,11 +35,11 @@ function ExperienceContent() {
           Experience Sound Before You Buy
         </h1>
         <p className="text-xs sm:text-sm text-[#6B7280] leading-relaxed">
-          Step inside the VIOLA Sound Lab. Audition high-resolution acoustic harmonics, spin vinyl with an authentic needle drop, match your components with electrical synergy, and configure your room's acoustic sweet spot.
+          Step inside the VIOLA Sound Lab. Audition high-resolution acoustic harmonics, spin vinyl with an authentic needle drop, match your components with electrical synergy, configure your room's acoustic sweet spot, or discover your Sound DNA profile.
         </p>
       </div>
 
-      {/* 4 Navigation Pill Tabs */}
+      {/* 5 Navigation Pill Tabs */}
       <div className="flex justify-center">
         <div className="inline-flex p-1.5 bg-[#F3F4F6] rounded-full border border-[#E5E7EB] gap-1 overflow-x-auto max-w-full">
           <button
@@ -50,6 +52,18 @@ function ExperienceContent() {
           >
             <Radio className="w-3.5 h-3.5 text-[#C9A227]" />
             <span>Virtual Sound Lab</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("dna")}
+            className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
+              activeTab === "dna"
+                ? "bg-[#111111] text-white shadow-md font-semibold"
+                : "text-[#6B7280] hover:text-[#111111]"
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
+            <span>Sound DNA Matcher</span>
           </button>
 
           <button
@@ -93,6 +107,13 @@ function ExperienceContent() {
       {/* Tab Panels */}
       <div>
         {activeTab === "lab" && <SoundLabAudition />}
+        {activeTab === "dna" && (
+          <SoundDNAQuiz
+            onCompleteAction={(preset) => {
+              setActiveTab("lab");
+            }}
+          />
+        )}
         {activeTab === "turntable" && <InteractiveTurntable />}
         {activeTab === "rig" && <RigBuilder />}
         {activeTab === "room" && <RoomAcousticVisualizer />}

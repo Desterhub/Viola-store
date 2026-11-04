@@ -25,6 +25,8 @@ import { useCart } from "@/hooks/useCart";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthPurchaseModal } from "@/components/store/AuthPurchaseModal";
+import { RoomFitCalculator } from "@/components/store/RoomFitCalculator";
+import { AcousticAnatomyViewer } from "@/components/store/AcousticAnatomyViewer";
 import { toast } from "sonner";
 
 interface SpecItem {
@@ -71,6 +73,7 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
   }
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [showAnatomy, setShowAnatomy] = useState(false);
   const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState<"description" | "specifications" | "reviews">("specifications");
 
@@ -186,44 +189,73 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
 
       {/* Main Top Section: 2 Columns (Gallery Left, Info Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-start mb-14">
-        {/* Left Column: Gallery */}
+        {/* Left Column: Gallery & Acoustic Anatomy */}
         <div className="space-y-4">
-          {/* Main Large Image Card with light-grey background */}
-          <div className="relative w-full aspect-square bg-[#F3F4F6] rounded-2xl flex items-center justify-center p-8 overflow-hidden group">
-            <Image
-              src={gallery[activeImageIndex] || "/images/demo/marantz-pm7000n.jpg"}
-              alt={product.name}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 550px"
-              className="object-contain p-4 group-hover:scale-110 transition-transform duration-500 ease-out"
-            />
+          {/* Top visual switcher bar */}
+          <div className="flex items-center justify-between pb-1">
+            <span className="text-[11px] font-semibold text-[#8C8270] uppercase tracking-wider flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
+              <span>Acoustic Craftsmanship</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowAnatomy((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                showAnatomy
+                  ? "bg-[#C9A227] text-black font-semibold shadow-xs"
+                  : "bg-[#181614] text-white hover:bg-black"
+              }`}
+            >
+              <span>{showAnatomy ? "Return to Gallery" : "Acoustic X-Ray Hotspots"}</span>
+            </button>
           </div>
 
-          {/* Row of 5 Thumbnails */}
-          <div className="grid grid-cols-5 gap-3">
-            {gallery.slice(0, 5).map((imgUrl, idx) => {
-              const isActive = activeImageIndex === idx;
-              return (
-                <button
-                  key={idx}
-                  onClick={() => setActiveImageIndex(idx)}
-                  className={`relative aspect-square bg-[#F3F4F6] rounded-xl overflow-hidden p-1.5 transition-all ${
-                    isActive ? "ring-1 ring-black" : "opacity-80 hover:opacity-100"
-                  }`}
-                  aria-label={`View thumbnail ${idx + 1}`}
-                >
-                  <Image
-                    src={imgUrl}
-                    alt={`Thumbnail ${idx + 1}`}
-                    fill
-                    sizes="100px"
-                    className="object-contain p-1"
-                  />
-                </button>
-              );
-            })}
-          </div>
+          {showAnatomy ? (
+            <AcousticAnatomyViewer
+              productName={product.name}
+              categorySlug={product.category_slug}
+              mainImageUrl={gallery[activeImageIndex] || "/images/demo/marantz-pm7000n.jpg"}
+            />
+          ) : (
+            <>
+              {/* Main Large Image Card with light-grey background */}
+              <div className="relative w-full aspect-square bg-[#F3F4F6] rounded-2xl flex items-center justify-center p-8 overflow-hidden group">
+                <Image
+                  src={gallery[activeImageIndex] || "/images/demo/marantz-pm7000n.jpg"}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 550px"
+                  className="object-contain p-4 group-hover:scale-110 transition-transform duration-500 ease-out"
+                />
+              </div>
+
+              {/* Row of 5 Thumbnails */}
+              <div className="grid grid-cols-5 gap-3">
+                {gallery.slice(0, 5).map((imgUrl, idx) => {
+                  const isActive = activeImageIndex === idx;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => setActiveImageIndex(idx)}
+                      className={`relative aspect-square bg-[#F3F4F6] rounded-xl overflow-hidden p-1.5 transition-all ${
+                        isActive ? "ring-1 ring-black" : "opacity-80 hover:opacity-100"
+                      }`}
+                      aria-label={`View thumbnail ${idx + 1}`}
+                    >
+                      <Image
+                        src={imgUrl}
+                        alt={`Thumbnail ${idx + 1}`}
+                        fill
+                        sizes="100px"
+                        className="object-contain p-1"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Right Column: Buy Box */}
@@ -377,6 +409,15 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
                 <span>{pinResult.message}</span>
               </div>
             )}
+          </div>
+
+          {/* Feature 3: Will It Fill My Room? Instant Acoustic Coverage */}
+          <div className="pt-2">
+            <RoomFitCalculator
+              productName={product.name}
+              categorySlug={product.category_slug}
+              subcategorySlug={product.subcategory_slug}
+            />
           </div>
 
           {/* Interactive VIOLA Sound Lab Experiences */}

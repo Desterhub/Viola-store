@@ -27,6 +27,7 @@ interface BrandItem {
   flag: string;
   tagline: string;
   desc: string;
+  iconicHero: string;
   signatureTech: string;
   categories: string[];
   image: string;
@@ -41,10 +42,11 @@ const BRANDS: BrandItem[] = [
     country: "United Kingdom",
     flag: "🇬🇧",
     tagline: "The Reference Loudspeaker of Abbey Road Studios",
+    iconicHero: "801 D4 Flagship Reference Tower",
     desc: "Over five decades of uncompromising acoustic research. Legendary diamond dome tweeters, Continuum midrange cones, and Matrix internal bracing engineered for absolute sonic purity.",
     signatureTech: "Solid-Body Diamond Tweeters • Continuum Cones",
     categories: ["Floorstanding", "Bookshelf", "Architectural"],
-    image: "/images/brands/bw_tweeter.jpg",
+    image: "/images/brands/bw_801d4.jpg",
     isFlagship: true,
   },
   {
@@ -53,10 +55,11 @@ const BRANDS: BrandItem[] = [
     country: "United Kingdom",
     flag: "🇬🇧",
     tagline: "Pioneers of Uni-Q & Metamaterial Absorption",
+    iconicHero: "Blade One Meta Sculpted Acoustic Monolith",
     desc: "Renowned for revolutionary point-source drivers and MAT absorption labyrinths that eliminate 99% of rear tweeter distortion, producing an expansive, holographic stereo soundstage.",
     signatureTech: "Uni-Q 12th Gen Driver Array • MAT Technology",
     categories: ["Active Wireless", "Bookshelf", "Subwoofers"],
-    image: "/images/brands/kef_driver.jpg",
+    image: "/images/brands/kef_blade.jpg",
     isFlagship: true,
   },
   {
@@ -65,6 +68,7 @@ const BRANDS: BrandItem[] = [
     country: "Japan / USA",
     flag: "🇯🇵",
     tagline: "Because Music Matters — 70+ Years of Pure Musicality",
+    iconicHero: "Model 40n / Model 30 Analog Amplifier",
     desc: "Celebrated for proprietary discrete HDAM analog amplification stages, oversized toroidal power transformers, and an iconic warm, rich sound that reveals every harmonic layer.",
     signatureTech: "Discrete HDAM Modules • Toroidal Transformers",
     categories: ["Integrated Amplifiers", "AV Receivers", "Stereo"],
@@ -77,6 +81,7 @@ const BRANDS: BrandItem[] = [
     country: "United States",
     flag: "🇺🇸",
     tagline: "High Efficiency, Low Distortion & Dynamic Power",
+    iconicHero: "Klipschorn AK6 Heritage Folded Horn",
     desc: "Legendary American horn-loaded acoustic architecture delivering breathtaking concert dynamics, tactile transient snap, and high sensitivity that pairs effortlessly with any amplifier.",
     signatureTech: "90°x90° Tractrix Horns • Cerametallic Woofers",
     categories: ["Heritage Loudspeakers", "Home Theater", "Reference"],
@@ -89,6 +94,7 @@ const BRANDS: BrandItem[] = [
     country: "Austria",
     flag: "🇦🇹",
     tagline: "World's Premier Audiophile Turntable Manufacturer",
+    iconicHero: "Signature 12 / Debut PRO Carbon Turntable",
     desc: "Handcrafted in Europe with single-piece carbon fiber tonearms, heavy TPE-damped platters, and ultra-quiet synchronous DC motors for the purest analog vinyl playback.",
     signatureTech: "Carbon Fiber Tonearms • Anti-Resonant Platters",
     categories: ["Belt-Drive Turntables", "Phono Stages", "Hi-Fi"],
@@ -101,6 +107,7 @@ const BRANDS: BrandItem[] = [
     country: "United States",
     flag: "🇺🇸",
     tagline: "Subterranean Sub-Bass Authority (< 19Hz)",
+    iconicHero: "SB16-Ultra 16-Inch Reference Subwoofer",
     desc: "The undisputed reference benchmark in sub-bass reproduction. Dual ferrite magnet engines, massive high-excursion cones, and Sledge DSP amplification deliver earth-shaking yet musically nimble bass.",
     signatureTech: "High-Excursion Drivers • Sledge DSP Amps",
     categories: ["Powered Subwoofers", "Home Cinema", "Hi-Fi"],
@@ -113,6 +120,7 @@ const BRANDS: BrandItem[] = [
     country: "Denmark",
     flag: "🇩🇰",
     tagline: "In Admiration of Music — Danish Acoustic Artistry",
+    iconicHero: "KORE / Epicon 8 Danish Flagship Loudspeaker",
     desc: "Danish Audiophile Loudspeaker Industries. Famous for their hybrid ribbon/soft dome tweeter modules and proprietary SMC wood-fiber drivers that banish harmonic distortion.",
     signatureTech: "Hybrid Ribbon Tweeters • SMC Wood-Fiber Cones",
     categories: ["Tower Speakers", "Bookshelf", "Center Channels"],
@@ -124,10 +132,11 @@ const BRANDS: BrandItem[] = [
     country: "Japan",
     flag: "🇯🇵",
     tagline: "Handcrafted Japanese Phono Transducers & Analog Purity",
-    desc: "Over 60 years of precision phono cartridge engineering. Renowned for Dual Moving Coil (MC) generators and MicroLinear diamond styli that extract micro-details locked deep in vinyl grooves.",
-    signatureTech: "Dual Moving Coil (MC) • MicroLinear Diamond Styli",
+    iconicHero: "AT-LP120X Direct-Drive Studio Turntable",
+    desc: "Over 60 years of precision phono cartridge and turntable engineering. Renowned for direct-drive motors, Dual Moving Coil (MC) generators, and MicroLinear diamond styli that extract micro-details locked deep in vinyl grooves.",
+    signatureTech: "Direct-Drive Motor • Dual Moving Coil (MC) Phono Styli",
     categories: ["Direct-Drive Turntables", "Cartridges", "Phono Accessories"],
-    image: "/images/brands/audiotechnica_cartridge.jpg",
+    image: "/images/brands/audiotechnica_lp120.jpg",
   },
   {
     name: "Monitor Audio",
@@ -135,10 +144,11 @@ const BRANDS: BrandItem[] = [
     country: "United Kingdom",
     flag: "🇬🇧",
     tagline: "British Architectural Excellence & C-CAM Metal Transducers",
+    iconicHero: "Platinum 300 3G MPD III Reference Tower",
     desc: "Pioneers of Ceramic-Coated Aluminum/Magnesium alloy drivers. Delivers transparent high frequencies, lightning-fast midrange clarity, and exquisite handcrafted real-wood cabinetry.",
     signatureTech: "C-CAM Gold Dome Tweeters • RST II Metal Cones",
     categories: ["Floorstanding", "Surround Satellites", "In-Wall"],
-    image: "/images/demo/ma-silver500.jpg",
+    image: "/images/brands/monitoraudio_platinum.jpg",
   },
   {
     name: "Sonos",
@@ -146,10 +156,11 @@ const BRANDS: BrandItem[] = [
     country: "United States",
     flag: "🇺🇸",
     tagline: "High-Resolution Spatial Audio & Wireless Multi-Room",
+    iconicHero: "Era 300 Spatial Audio Hourglass Array",
     desc: "Precision acoustic arrays with Trueplay room-tuning technology. Unifies multi-room listening and immersive Dolby Atmos spatial audio with effortless digital control.",
     signatureTech: "Trueplay Acoustic Calibration • Spatial Waveguides",
     categories: ["Wireless Speakers", "Soundbars", "Multi-Room Amps"],
-    image: "/images/demo/sonos-era300.jpg",
+    image: "/images/brands/sonos_era.jpg",
   },
   {
     name: "Denon",
@@ -157,10 +168,11 @@ const BRANDS: BrandItem[] = [
     country: "Japan",
     flag: "🇯🇵",
     tagline: "Over 110 Years of Master Japanese Engineering",
+    iconicHero: "PMA-A110 110th Anniversary Master Amplifier",
     desc: "Japan's oldest audio manufacturer. World-class AV receivers, discrete high-current stereo amplifiers, and reference DACs tuned by master sound artists in Shirakawa, Japan.",
     signatureTech: "Ultra High Current (UHC-MOS) • 8K Master Processing",
     categories: ["AV Receivers", "Integrated Amps", "CD Players"],
-    image: "/images/demo/marantz-pm7000n.jpg",
+    image: "/images/brands/denon_pma.jpg",
   },
   {
     name: "Yamaha",
@@ -168,10 +180,11 @@ const BRANDS: BrandItem[] = [
     country: "Japan",
     flag: "🇯🇵",
     tagline: "Natural Sound Philosophy Born from Concert Hall Pianos",
+    iconicHero: "A-S3200 Dual Analog VU-Meter Flagship Amplifier",
     desc: "Decades of acoustic expertise crafted from building the world's finest concert grand pianos. Symmetrical direct amplification circuitry that recreates instruments with absolute authenticity.",
-    signatureTech: "ToP-ART Symmetrical Circuitry • Pure Direct Mode",
+    signatureTech: "ToP-ART Symmetrical Circuitry • Dual Needle VU Meters",
     categories: ["Stereo Receivers", "Outdoor Speakers", "Integrated Amps"],
-    image: "/images/demo/yamaha-nsaw350.jpg",
+    image: "/images/brands/yamaha_meters.jpg",
   },
 ];
 
@@ -298,6 +311,15 @@ export default function BrandsPage() {
                   <p className="text-xs text-[#524E48] leading-relaxed line-clamp-3">
                     {brand.desc}
                   </p>
+
+                  {/* Iconic Flagship Model */}
+                  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F4F1EA] border border-[#EBE5DB] text-[11px]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#C9A227] shrink-0" />
+                    <span className="text-[#736E67]">
+                      <strong className="text-[#181614] font-semibold">Iconic Benchmark:</strong>{" "}
+                      <span className="text-[#8C6D14] font-medium">{brand.iconicHero}</span>
+                    </span>
+                  </div>
 
                   {/* Signature Technology */}
                   <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EBE5DB] text-[11px] text-[#181614]">

@@ -85,14 +85,17 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5E7EB]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Mobile hamburger button */}
-          <div className="flex items-center lg:hidden">
+          {/* Uniform Sidebar Menu Button (Desktop & Mobile) */}
+          <div className="flex items-center">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="p-1.5 -ml-1.5 text-[#111111] hover:text-black focus:outline-none"
-              aria-label="Open mobile navigation"
+              className="flex items-center gap-2 py-1.5 px-2.5 -ml-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors focus:outline-none group"
+              aria-label="Open navigation sidebar"
             >
-              <Menu className="w-5 h-5" strokeWidth={1.5} />
+              <Menu className="w-5 h-5 group-hover:text-gold transition-colors" strokeWidth={1.5} />
+              <span className="hidden xl:inline text-xs font-semibold uppercase tracking-wider text-[#736E67] group-hover:text-[#111111]">
+                Menu
+              </span>
             </button>
           </div>
 
@@ -276,14 +279,14 @@ export function Header() {
         </div>
       </header>
 
-      {/* Enhanced Sidebar Navigation Drawer */}
+      {/* Enhanced Sidebar Navigation Drawer (Desktop & Mobile) */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 w-[85%] max-w-sm bg-white shadow-2xl flex flex-col justify-between overflow-y-auto">
+          <div className="fixed inset-y-0 left-0 w-[88vw] max-w-sm sm:max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-in-from-left duration-300">
             <div className="p-5 sm:p-6 space-y-6">
               {/* Header inside drawer */}
               <div className="flex items-center justify-between pb-4 border-b border-[#E5E7EB]">
@@ -553,6 +556,14 @@ export function Header() {
                       <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />
                     </Link>
                   ))}
+                  <Link
+                    href="/brands"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-[#8C6D14] hover:bg-white transition-colors border-t border-[#EBE5DB]/60"
+                  >
+                    <span>Explore All Official Brands →</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#8C6D14]" />
+                  </Link>
                 </div>
               </div>
 

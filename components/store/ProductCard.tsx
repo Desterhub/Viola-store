@@ -54,6 +54,7 @@ export function ProductCard({
     addItem({
       productId: id,
       name,
+      slug,
       price: effectivePrice,
       image: mainImageUrl || undefined,
     });

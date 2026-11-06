@@ -73,68 +73,86 @@ export function SlideOverCart() {
                 </PillButton>
               </div>
             ) : (
-              items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex gap-4 p-3.5 bg-[#F3F4F6] rounded-2xl border border-[#E5E7EB]/50"
-                >
-                  <div className="relative w-20 h-20 bg-white rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
-                    {item.image ? (
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        fill
-                        className="object-contain p-2"
-                      />
-                    ) : (
-                      <ShoppingBag className="w-8 h-8 text-[#9CA3AF]" strokeWidth={1.25} />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-medium text-[#111111] line-clamp-1">
-                          {item.name}
-                        </h4>
-                        <button
-                          onClick={() => removeItem(item.id)}
-                          className="text-[#9CA3AF] hover:text-[#DC2626] transition-colors p-0.5"
-                          title="Remove item"
-                        >
-                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                        </button>
-                      </div>
-                      {item.variant && (
-                        <p className="text-xs text-[#6B7280] mt-0.5">{item.variant}</p>
+              items.map((item) => {
+                const productHref = `/product/${item.slug || item.productId}`;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex gap-4 p-3.5 bg-[#F3F4F6] rounded-2xl border border-[#E5E7EB]/50 transition-all hover:border-[#D1D5DB]"
+                  >
+                    {/* Clickable Image -> Product Page in same tab */}
+                    <Link
+                      href={productHref}
+                      onClick={closeCart}
+                      className="relative w-20 h-20 bg-white rounded-xl overflow-hidden shrink-0 flex items-center justify-center transition-transform hover:scale-105"
+                      title="View product details"
+                    >
+                      {item.image ? (
+                        <Image
+                          src={item.image}
+                          alt={item.name}
+                          fill
+                          className="object-contain p-2"
+                        />
+                      ) : (
+                        <ShoppingBag className="w-8 h-8 text-[#9CA3AF]" strokeWidth={1.25} />
                       )}
-                    </div>
-                    <div className="flex items-center justify-between mt-3">
-                      <div className="flex items-center bg-white rounded-full border border-[#E5E7EB] px-2 py-0.5 gap-2">
-                        <button
-                          onClick={() => updateQty(item.id, item.qty - 1)}
-                          className="text-[#6B7280] hover:text-[#111111] p-0.5"
-                          aria-label="Decrease quantity"
-                        >
-                          <Minus className="w-3 h-3" strokeWidth={1.5} />
-                        </button>
-                        <span className="text-xs font-medium w-4 text-center">
-                          {item.qty}
-                        </span>
-                        <button
-                          onClick={() => updateQty(item.id, item.qty + 1)}
-                          className="text-[#6B7280] hover:text-[#111111] p-0.5"
-                          aria-label="Increase quantity"
-                        >
-                          <Plus className="w-3 h-3" strokeWidth={1.5} />
-                        </button>
+                    </Link>
+
+                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          {/* Clickable Title -> Product Page in same tab */}
+                          <Link
+                            href={productHref}
+                            onClick={closeCart}
+                            className="text-sm font-medium text-[#111111] line-clamp-1 hover:text-[#C9A227] transition-colors"
+                            title="Click to view product details"
+                          >
+                            {item.name}
+                          </Link>
+                          {/* Remove Item Button */}
+                          <button
+                            onClick={() => removeItem(item.id)}
+                            className="p-1 text-[#9CA3AF] hover:text-[#DC2626] hover:bg-[#FEE2E2] rounded-full transition-all"
+                            title="Remove from cart"
+                            aria-label={`Remove ${item.name} from cart`}
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                        {item.variant && (
+                          <p className="text-xs text-[#6B7280] mt-0.5">{item.variant}</p>
+                        )}
                       </div>
-                      <span className="text-sm font-semibold text-[#111111]">
-                        {formatINR(item.price * item.qty)}
-                      </span>
+                      <div className="flex items-center justify-between mt-3">
+                        <div className="flex items-center bg-white rounded-full border border-[#E5E7EB] px-2 py-0.5 gap-2">
+                          <button
+                            onClick={() => updateQty(item.id, item.qty - 1)}
+                            className="text-[#6B7280] hover:text-[#111111] p-0.5"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="w-3 h-3" strokeWidth={1.5} />
+                          </button>
+                          <span className="text-xs font-medium w-4 text-center">
+                            {item.qty}
+                          </span>
+                          <button
+                            onClick={() => updateQty(item.id, item.qty + 1)}
+                            className="text-[#6B7280] hover:text-[#111111] p-0.5"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="w-3 h-3" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                        <span className="text-sm font-semibold text-[#111111]">
+                          {formatINR(item.price * item.qty)}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
 

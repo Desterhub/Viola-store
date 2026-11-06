@@ -5,6 +5,7 @@ export interface CartItem {
   id: string;
   productId: string;
   name: string;
+  slug?: string;
   sku?: string;
   price: number;
   image?: string;

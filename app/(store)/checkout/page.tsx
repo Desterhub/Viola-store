@@ -4,19 +4,37 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, ShieldCheck, Truck, Check, CreditCard } from "lucide-react";
+import { Lock, ShieldCheck, Truck, Check, CreditCard, MapPin, Plus, Trash2, Edit2, ArrowRight } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
+interface SavedAddress {
+  id: string;
+  name: string;
+  phone: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  is_default?: boolean;
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, getSubtotal, clearCart } = useCart();
+  const { items, getSubtotal, removeItem, clearCart } = useCart();
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const supabase = createClient();
+
+  // Saved Addresses State
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [isEditingAddress, setIsEditingAddress] = useState(false);
+  const [saveToAccount, setSaveToAccount] = useState(false);
 
   // Form states
   const [email, setEmail] = useState("");
@@ -24,10 +42,21 @@ export default function CheckoutPage() {
   const [fullName, setFullName] = useState("");
   const [line1, setLine1] = useState("");
   const [line2, setLine2] = useState("");
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState("Mumbai");
   const [state, setState] = useState("Maharashtra");
   const [pincode, setPincode] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "cod">("razorpay");
+
+  const applyAddressToForm = (addr: SavedAddress) => {
+    setSelectedAddressId(addr.id);
+    if (addr.name) setFullName(addr.name);
+    if (addr.phone) setPhone(addr.phone);
+    if (addr.line1) setLine1(addr.line1);
+    setLine2(addr.line2 || "");
+    if (addr.city) setCity(addr.city);
+    if (addr.state) setState(addr.state);
+    if (addr.pincode) setPincode(addr.pincode);
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -37,6 +66,8 @@ export default function CheckoutPage() {
         if (user) {
           setUserId(user.id);
           if (user.email) setEmail(user.email);
+          
+          // Load Profile for contact defaults
           const { data: profile } = await supabase
             .from("profiles")
             .select("*")
@@ -45,6 +76,39 @@ export default function CheckoutPage() {
           if (profile) {
             if (profile.full_name) setFullName(profile.full_name);
             if (profile.phone) setPhone(profile.phone);
+          }
+
+          // Fetch user's saved addresses from account
+          let fetchedAddresses: SavedAddress[] = [];
+
+          try {
+            const res = await fetch("/api/account/addresses");
+            if (res.ok) {
+              const json = await res.json();
+              if (json.addresses && json.addresses.length > 0) {
+                fetchedAddresses = json.addresses;
+              }
+            }
+          } catch {
+            // Fallback to direct supabase query
+          }
+
+          if (fetchedAddresses.length === 0) {
+            const { data: dbAddrs } = await supabase
+              .from("addresses")
+              .select("*")
+              .eq("user_id", user.id)
+              .order("is_default", { ascending: false });
+            if (dbAddrs && dbAddrs.length > 0) {
+              fetchedAddresses = dbAddrs;
+            }
+          }
+
+          if (fetchedAddresses.length > 0) {
+            setSavedAddresses(fetchedAddresses);
+            // Pre-select default address
+            const defaultAddr = fetchedAddresses.find(a => a.is_default) || fetchedAddresses[0];
+            applyAddressToForm(defaultAddr);
           }
         }
       } catch {
@@ -77,6 +141,20 @@ export default function CheckoutPage() {
   const shippingFee = 0;
   const total = subtotal + shippingFee;
 
+  const handleSelectSavedAddress = (addr: SavedAddress) => {
+    applyAddressToForm(addr);
+    setIsEditingAddress(false);
+    toast.success(`Shipping to ${addr.name}`);
+  };
+
+  const handleAddNewAddressOption = () => {
+    setSelectedAddressId(null);
+    setIsEditingAddress(true);
+    setLine1("");
+    setLine2("");
+    setPincode("");
+  };
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -93,6 +171,28 @@ export default function CheckoutPage() {
     setLoading(true);
 
     try {
+      // Optional: Save newly edited address to account if requested
+      if (saveToAccount && userId && isEditingAddress) {
+        try {
+          await fetch("/api/account/addresses", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: fullName,
+              phone,
+              line1,
+              line2,
+              city,
+              state,
+              pincode,
+              is_default: savedAddresses.length === 0,
+            }),
+          });
+        } catch {
+          // Ignore
+        }
+      }
+
       const orderPayload = {
         userId,
         items,
@@ -166,12 +266,10 @@ export default function CheckoutPage() {
         },
       };
 
-      // Check if Razorpay script is in window
       if (typeof window !== "undefined" && (window as any).Razorpay) {
         const rzp = new (window as any).Razorpay(options);
         rzp.open();
       } else {
-        // Direct seamless fallback
         clearCart();
         toast.success("Order placed successfully!");
         router.push(`/order-confirmation/${data.orderNumber || data.orderId}`);
@@ -196,6 +294,7 @@ export default function CheckoutPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Left Form Column (7 Cols) */}
         <form onSubmit={handleSubmitOrder} className="lg:col-span-7 space-y-8">
+          
           {/* 1. Contact Information */}
           <section className="bg-[#F3F4F6] rounded-2xl p-6 space-y-4">
             <h2 className="text-base font-medium text-[#111111] flex items-center justify-between">
@@ -213,7 +312,7 @@ export default function CheckoutPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="rahul.mehta@example.com"
+                  placeholder="name@example.com"
                   className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
                 />
               </div>
@@ -235,99 +334,193 @@ export default function CheckoutPage() {
           </section>
 
           {/* 2. Shipping Address */}
-          <section className="bg-[#F3F4F6] rounded-2xl p-6 space-y-4">
-            <h2 className="text-base font-medium text-[#111111] flex items-center justify-between">
-              <span>2. Delivery Address</span>
+          <section className="bg-[#F3F4F6] rounded-2xl p-6 space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-medium text-[#111111]">
+                2. Delivery Address
+              </h2>
               <span className="text-xs font-normal text-[#6B7280]">Step 2 of 3</span>
-            </h2>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="block font-medium text-[#4B5563] mb-1">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Enter full name"
-                  className="w-full h-10 px-3.5 bg-white border border-[#EBE5DB] rounded-xl text-xs text-[#181614] focus:border-[#C9A227] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#4B5563] mb-1">
-                  House / Flat / Building / Street *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={line1}
-                  onChange={(e) => setLine1(e.target.value)}
-                  placeholder="Flat 402, Signature Towers"
-                  className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#4B5563] mb-1">
-                  Apartment, Suite, Landmark (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={line2}
-                  onChange={(e) => setLine2(e.target.value)}
-                  placeholder="Opposite Central Park"
-                  className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block font-medium text-[#4B5563] mb-1">
-                    City *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="Mumbai"
-                    className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-[#4B5563] mb-1">
-                    State *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={state}
-                    onChange={(e) => setState(e.target.value)}
-                    placeholder="Maharashtra"
-                    className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-[#4B5563] mb-1">
-                    Pincode (6 digits) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={6}
-                    value={pincode}
-                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
-                    placeholder="400001"
-                    className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                </div>
-              </div>
             </div>
+
+            {/* Saved Addresses Picker (if available) */}
+            {savedAddresses.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-[#111111] flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#C9A227]" />
+                    <span>Saved Delivery Addresses</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingAddress(!isEditingAddress)}
+                    className="text-xs text-[#111111] font-medium hover:underline inline-flex items-center gap-1"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                    <span>{isEditingAddress ? "Choose Saved" : "Edit / Change Address"}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {savedAddresses.map((addr) => {
+                    const isSelected = selectedAddressId === addr.id && !isEditingAddress;
+                    return (
+                      <div
+                        key={addr.id}
+                        onClick={() => handleSelectSavedAddress(addr)}
+                        className={`p-3.5 rounded-xl border cursor-pointer transition-all bg-white relative ${
+                          isSelected
+                            ? "border-[#111111] ring-2 ring-[#111111]/10 shadow-xs"
+                            : "border-[#E5E7EB] hover:border-[#D1D5DB]"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2 mb-1.5">
+                          <span className="font-semibold text-xs text-[#111111]">
+                            {addr.name}
+                          </span>
+                          {addr.is_default && (
+                            <span className="text-[10px] bg-[#111111] text-white px-2 py-0.5 rounded-full font-medium">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#4B5563] line-clamp-2 leading-relaxed">
+                          {addr.line1}
+                          {addr.line2 ? `, ${addr.line2}` : ""}
+                        </p>
+                        <p className="text-[11px] text-[#6B7280] mt-1 font-medium">
+                          {addr.city}, {addr.state} – {addr.pincode}
+                        </p>
+                        <p className="text-[10px] text-[#9CA3AF] mt-0.5">
+                          Phone: {addr.phone}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={handleAddNewAddressOption}
+                    className="text-xs text-[#4B5563] hover:text-[#111111] inline-flex items-center gap-1 font-medium"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>+ Deliver to a completely different address</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Address Input Form (Always editable when opened or for guest) */}
+            {(savedAddresses.length === 0 || isEditingAddress) && (
+              <div className="pt-2 border-t border-[#E5E7EB] space-y-4 text-xs">
+                {savedAddresses.length > 0 && (
+                  <p className="text-[11px] font-semibold text-[#111111] uppercase tracking-wider">
+                    {selectedAddressId ? "Edit Delivery Details:" : "New Delivery Address:"}
+                  </p>
+                )}
+
+                <div>
+                  <label className="block font-medium text-[#4B5563] mb-1">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter full name"
+                    className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-[#4B5563] mb-1">
+                    House / Flat / Building / Street *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={line1}
+                    onChange={(e) => setLine1(e.target.value)}
+                    placeholder="Flat 402, Signature Towers"
+                    className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-[#4B5563] mb-1">
+                    Apartment, Suite, Landmark (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={line2}
+                    onChange={(e) => setLine2(e.target.value)}
+                    placeholder="Opposite Central Park"
+                    className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block font-medium text-[#4B5563] mb-1">
+                      City *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="Mumbai"
+                      className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-[#4B5563] mb-1">
+                      State *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={state}
+                      onChange={(e) => setState(e.target.value)}
+                      placeholder="Maharashtra"
+                      className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-[#4B5563] mb-1">
+                      Pincode (6 digits) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={6}
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+                      placeholder="400001"
+                      className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {userId && isEditingAddress && (
+                  <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={saveToAccount}
+                      onChange={(e) => setSaveToAccount(e.target.checked)}
+                      className="w-4 h-4 rounded text-[#111111] focus:ring-black"
+                    />
+                    <span className="text-xs text-[#4B5563]">
+                      Save this address to my account for future orders
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
           </section>
 
           {/* 3. Payment Method */}
@@ -404,7 +597,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-12 bg-[#111111] text-white hover:bg-[#222222] rounded-full text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50"
+            className="w-full h-12 bg-[#111111] text-white hover:bg-[#222222] rounded-full text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>
@@ -415,36 +608,73 @@ export default function CheckoutPage() {
           </button>
         </form>
 
-        {/* Right Summary Column (5 Cols) */}
+        {/* Right Summary Column (5 Cols) with Clickable Products & In-Line Remove */}
         <div className="lg:col-span-5 bg-[#F3F4F6] rounded-2xl p-6 space-y-5 sticky top-24">
-          <h3 className="text-base font-medium text-[#111111]">
-            Order Review ({items.length} {items.length === 1 ? "Item" : "Items"})
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-medium text-[#111111]">
+              Order Review ({items.length} {items.length === 1 ? "Item" : "Items"})
+            </h3>
+            <Link
+              href="/cart"
+              className="text-xs text-[#6B7280] hover:text-[#111111] transition-colors"
+            >
+              Edit Cart
+            </Link>
+          </div>
 
-          <div className="divide-y divide-[#E5E7EB] max-h-72 overflow-y-auto pr-1">
-            {items.map((item) => (
-              <div key={item.id} className="py-3 flex items-center gap-3">
-                <div className="relative w-12 h-12 bg-white rounded-lg p-1 shrink-0">
-                  {item.image ? (
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-contain p-1"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#F3F4F6]" />
-                  )}
+          <div className="divide-y divide-[#E5E7EB] max-h-80 overflow-y-auto pr-1">
+            {items.map((item) => {
+              const productHref = `/product/${item.slug || item.productId}`;
+              return (
+                <div key={item.id} className="py-3 flex items-center gap-3 group">
+                  {/* Clickable Image -> Product Page in same tab */}
+                  <Link
+                    href={productHref}
+                    className="relative w-12 h-12 bg-white rounded-lg p-1 shrink-0 overflow-hidden border border-[#E5E7EB] hover:border-[#111111] transition-all"
+                    title="Click to review product"
+                  >
+                    {item.image ? (
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-contain p-1"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-[#F3F4F6]" />
+                    )}
+                  </Link>
+
+                  {/* Clickable Name */}
+                  <div className="flex-1 min-w-0 text-xs">
+                    <Link
+                      href={productHref}
+                      className="font-medium text-[#111111] hover:text-[#C9A227] transition-colors truncate block"
+                      title="Click to review product"
+                    >
+                      {item.name}
+                    </Link>
+                    <p className="text-[#6B7280]">Qty: {item.qty}</p>
+                  </div>
+
+                  <div className="text-right flex items-center gap-2">
+                    <div className="text-xs font-semibold text-[#111111]">
+                      {formatINR(item.price * item.qty)}
+                    </div>
+                    {/* Direct Remove Item Button */}
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.id)}
+                      className="p-1 text-[#9CA3AF] hover:text-red-600 hover:bg-[#FEE2E2] rounded-full transition-all"
+                      title="Remove item"
+                      aria-label={`Remove ${item.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0 text-xs">
-                  <p className="font-medium text-[#111111] truncate">{item.name}</p>
-                  <p className="text-[#6B7280]">Qty: {item.qty}</p>
-                </div>
-                <div className="text-xs font-semibold text-[#111111]">
-                  {formatINR(item.price * item.qty)}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="border-t border-[#E5E7EB] pt-4 space-y-2.5 text-xs text-[#4B5563]">

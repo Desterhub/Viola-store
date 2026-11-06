@@ -100,6 +100,8 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
       addItem({
         productId: product.id,
         name: product.name,
+        slug: product.slug,
+        sku: product.sku,
         price: effectivePrice,
         image: product.main_image_url || undefined,
       });
@@ -115,6 +117,8 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
     addItem({
       productId: product.id,
       name: product.name,
+      slug: product.slug,
+      sku: product.sku,
       price: effectivePrice,
       image: product.main_image_url || undefined,
     });

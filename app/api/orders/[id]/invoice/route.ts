@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { WATERMARK_CONFIG } from "@/lib/constants/watermark";
 import { generateInvoiceEmailHtml } from "@/lib/email/invoiceEmail";
+import { formatINR, numberToWordsINR } from "@/lib/utils/currency";
 
 export async function GET(
   req: NextRequest,
@@ -28,31 +29,38 @@ export async function GET(
   // If order is found use it; otherwise provide a standard fallback
   const order = dbOrder || {
     id: orderIdOrNum,
-    order_number: parseInt(orderIdOrNum.replace(/\D/g, ""), 10) || 80834,
+    order_number: parseInt(orderIdOrNum.replace(/\D/g, ""), 10) || 38322,
     placed_at: new Date().toISOString(),
-    email: "customer@violaaudio.in",
-    phone: "+91 98765 43210",
+    email: "h6462196@gmail.com",
+    phone: "9867000323",
     payment_method: "Razorpay (UPI / Cards)",
     payment_status: "PAID",
-    subtotal: 185000,
+    subtotal: 200000,
     shipping_fee: 0,
-    total: 185000,
+    total: 200000,
     shipping_address: {
-      name: "Valued Customer",
-      phone: "+91 98765 43210",
-      line1: "Acoustic Studio, Bandra West",
-      line2: "Off Linking Road",
+      name: "Harsh Shah",
+      phone: "9867000323",
+      line1: "A-12, Tej Kiran Society, Ram Mandir road, Vile Parle (East), Near Gawade Hospital",
+      line2: "",
       city: "Mumbai",
       state: "Maharashtra",
-      pincode: "400050",
+      pincode: "400057",
     },
     order_items: [
       {
         id: "item-1",
-        name_snapshot: "VIOLA Maestro Tube Integrated Amplifier",
-        sku_snapshot: "VLA-AMP-001",
+        name_snapshot: "SB-1000 Pro Subwoofer",
+        sku_snapshot: "SKU-prod-svs",
         qty: 1,
-        unit_price: 185000,
+        unit_price: 75000,
+      },
+      {
+        id: "item-2",
+        name_snapshot: "PM7000N Integrated Amplifier",
+        sku_snapshot: "SKU-prod-mar",
+        qty: 1,
+        unit_price: 125000,
       },
     ],
   };
@@ -72,25 +80,59 @@ export async function GET(
   const customerPhone = shippingAddr.phone || order.phone || "—";
   const line1 = shippingAddr.line1 || "";
   const line2 = shippingAddr.line2 || "";
-  const cityStatePin = [
-    shippingAddr.city,
-    shippingAddr.state,
-    shippingAddr.pincode,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const city = shippingAddr.city || "Mumbai";
+  const state = shippingAddr.state || "Maharashtra";
+  const pincode = shippingAddr.pincode || "";
+
+  const addressLines = [line1, line2].filter(Boolean);
+  const cityStatePin = [city, state, pincode ? `PIN: ${pincode}` : ""].filter(Boolean).join(", ");
 
   const placedDate = order.placed_at
     ? new Date(order.placed_at).toLocaleDateString("en-IN", {
-        day: "numeric",
+        day: "2-digit",
         month: "short",
         year: "numeric",
       })
     : "Recent";
 
   const items = order.order_items || [];
+  const totalAmount = Number(order.total) || 0;
 
-  // 100% reliable base64 data URI watermark
+  // Compute GST item breakdown (18% inclusive GST = 9% CGST + 9% SGST)
+  let totalTaxable = 0;
+  let totalCgst = 0;
+  let totalSgst = 0;
+
+  const computedItems = items.map((item: any, idx: number) => {
+    const qty = Number(item.qty) || 1;
+    const unitPrice = Number(item.unit_price) || 0;
+    const lineTotal = qty * unitPrice;
+    const taxableValue = Math.round((lineTotal * 100) / 118);
+    const taxAmount = lineTotal - taxableValue;
+    const cgst = Math.round(taxAmount / 2);
+    const sgst = taxAmount - cgst;
+
+    totalTaxable += taxableValue;
+    totalCgst += cgst;
+    totalSgst += sgst;
+
+    const nameLower = (item.name_snapshot || "").toLowerCase();
+    const hsnCode = nameLower.includes("turntable") ? "8519" : "8518";
+
+    return {
+      ...item,
+      qty,
+      unitPrice,
+      lineTotal,
+      taxableValue,
+      cgst,
+      sgst,
+      hsnCode,
+    };
+  });
+
+  const totalGst = totalCgst + totalSgst;
+  const amountInWords = numberToWordsINR(totalAmount);
   const watermarkSrc = WATERMARK_CONFIG.dataUri;
 
   const html = `<!DOCTYPE html>
@@ -114,14 +156,13 @@ export async function GET(
     }
 
     body {
-      padding: 30px 16px;
+      padding: 24px 16px;
       min-height: 100vh;
     }
 
-    /* Top Action Bar (hidden in print) */
     .action-bar {
-      max-width: 840px;
-      margin: 0 auto 20px auto;
+      max-width: 820px;
+      margin: 0 auto 16px auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -130,9 +171,9 @@ export async function GET(
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 9px 20px;
+      padding: 8px 18px;
       border-radius: 9999px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       text-decoration: none;
@@ -157,25 +198,23 @@ export async function GET(
 
     /* A4 Paper Invoice Sheet */
     .invoice-sheet {
-      max-width: 840px;
+      max-width: 820px;
       margin: 0 auto;
       background: #ffffff;
-      border-radius: 12px;
-      border: 1px solid #e5e7eb;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
-      padding: 56px 64px;
+      border-radius: 8px;
+      border: 1.5px solid #111111;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      padding: 32px 36px;
       position: relative;
       overflow: hidden;
     }
 
-    /* ==========================================================================
-       WATERMARK LAYER (Direct Base64 PNG, Centered at -25° tilt, behind content)
-       ========================================================================== */
+    /* WATERMARK LAYER (Straight Horizontal, Increased Opacity, Vibrant Logo Colors) */
     .watermark-container {
       position: absolute;
       top: 50%;
       left: 50%;
-      transform: translate(-50%, -50%) rotate(${WATERMARK_CONFIG.rotationDeg}deg);
+      transform: translate(-50%, -50%) rotate(0deg);
       width: ${WATERMARK_CONFIG.widthPercent}%;
       max-width: ${WATERMARK_CONFIG.maxWidthPx}px;
       min-width: ${WATERMARK_CONFIG.minWidthPx}px;
@@ -201,23 +240,24 @@ export async function GET(
       print-color-adjust: exact !important;
     }
 
-    /* Content Layer (on top of watermark, 100% selectable and clickable) */
     .content-layer {
       position: relative;
       z-index: 1;
+      font-size: 12px;
     }
 
     /* Invoice Header */
-    .header {
+    .header-box {
+      border: 1px solid #111111;
+      border-radius: 6px 6px 0 0;
+      background: #faf9f6;
+      padding: 16px 20px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 2px solid #111111;
-      padding-bottom: 24px;
-      margin-bottom: 28px;
+      align-items: center;
     }
     .logo-wordmark {
-      font-size: 32px;
+      font-size: 28px;
       font-weight: 500;
       letter-spacing: 0.22em;
       color: #C9A227;
@@ -225,172 +265,205 @@ export async function GET(
       line-height: 1;
     }
     .logo-sub {
-      font-size: 11px;
+      font-size: 10px;
       color: #6B7280;
-      margin-top: 6px;
-      letter-spacing: 0.05em;
+      margin-top: 4px;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-    }
-    .company-details {
-      font-size: 11px;
-      color: #4B5563;
-      text-align: right;
-      line-height: 1.6;
-    }
-    .company-name {
-      font-weight: 700;
-      color: #111111;
-      font-size: 12px;
-    }
-
-    /* Invoice Title Banner */
-    .invoice-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
     }
     .invoice-title {
       font-size: 20px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 1.5px;
       color: #111111;
+      text-align: right;
+    }
+    .invoice-sub {
+      font-size: 10px;
+      color: #6B7280;
+      text-align: right;
     }
     .invoice-tag {
-      background: #DCFCE7;
+      font-size: 10px;
+      font-weight: 700;
       color: #15803D;
-      padding: 4px 12px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 600;
       text-transform: uppercase;
+      text-align: right;
       letter-spacing: 0.5px;
     }
 
-    /* Meta Boxes (Customer & Invoice Details) */
-    .meta-grid {
+    /* Seller Info Strip */
+    .seller-strip {
+      border-left: 1px solid #111111;
+      border-right: 1px solid #111111;
+      border-bottom: 1px solid #111111;
+      background: #ffffff;
+      padding: 10px 16px;
+      font-size: 10.5px;
+      color: #4B5563;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 20px;
-      margin-bottom: 32px;
+      gap: 12px;
+      line-height: 1.5;
     }
-    .meta-box {
-      background: rgba(249, 250, 251, 0.92);
-      border: 1px solid #E5E7EB;
-      border-radius: 10px;
-      padding: 16px 20px;
-      font-size: 12px;
-      line-height: 1.6;
-      color: #374151;
+    .seller-strip strong { color: #111111; }
+
+    /* 2-Col Meta Grid */
+    .meta-grid {
+      border-left: 1px solid #111111;
+      border-right: 1px solid #111111;
+      border-bottom: 1px solid #111111;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .meta-box-left {
+      padding: 12px 16px;
+      border-right: 1px solid #111111;
+    }
+    .meta-box-right {
+      padding: 12px 16px;
     }
     .meta-heading {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.6px;
       color: #6B7280;
-      margin-bottom: 8px;
       border-bottom: 1px solid #E5E7EB;
       padding-bottom: 4px;
+      margin-bottom: 6px;
     }
     .customer-name {
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 700;
       color: #111111;
       margin-bottom: 2px;
     }
 
     /* Items Table */
+    .table-container {
+      border-left: 1px solid #111111;
+      border-right: 1px solid #111111;
+      border-bottom: 1px solid #111111;
+      overflow-x: auto;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 30px;
-      font-size: 13px;
+      font-size: 11px;
     }
     th {
       background: #111111;
       color: #ffffff;
       text-align: left;
-      padding: 11px 14px;
-      font-weight: 500;
-      font-size: 11px;
+      padding: 8px 10px;
+      font-weight: 600;
+      font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
+      border-right: 1px solid #374151;
     }
-    th:first-child { border-radius: 6px 0 0 6px; }
-    th:last-child { border-radius: 0 6px 6px 0; }
+    th:last-child { border-right: none; }
     td {
-      padding: 14px;
+      padding: 9px 10px;
       border-bottom: 1px solid #E5E7EB;
+      border-right: 1px solid #E5E7EB;
       color: #1F2937;
     }
+    td:last-child { border-right: none; }
+    .text-center { text-align: center; }
     .text-right { text-align: right; }
-    .item-title {
-      font-weight: 600;
-      color: #111111;
-    }
-    .item-sku {
-      font-size: 11px;
-      color: #6B7280;
-      font-family: monospace;
-    }
+    .item-title { font-weight: 600; color: #111111; }
+    .item-sku { font-size: 10px; color: #6B7280; font-family: monospace; }
 
-    /* Totals Summary */
-    .totals-wrapper {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 40px;
+    /* GST Summary & Totals */
+    .summary-grid {
+      border-left: 1px solid #111111;
+      border-right: 1px solid #111111;
+      border-bottom: 1px solid #111111;
+      padding: 12px 16px;
+      background: #faf9f6;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+      font-size: 11px;
     }
-    .totals-card {
-      width: 320px;
-      background: rgba(249, 250, 251, 0.92);
+    .gst-table {
+      width: 100%;
       border: 1px solid #E5E7EB;
-      border-radius: 10px;
-      padding: 16px 20px;
-      font-size: 12px;
+      background: #ffffff;
+      font-size: 10px;
+      margin-top: 4px;
+    }
+    .gst-table th {
+      background: #E5E7EB;
+      color: #111111;
+      padding: 4px 6px;
+      font-weight: 600;
+      border-right: 1px solid #D1D5DB;
+    }
+    .gst-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #E5E7EB;
+      border-right: 1px solid #E5E7EB;
+    }
+    .totals-box {
+      border-left: 1px solid #111111;
+      padding-left: 16px;
     }
     .totals-row {
       display: flex;
       justify-content: space-between;
-      padding: 6px 0;
+      padding: 3px 0;
       color: #4B5563;
     }
     .totals-row.final {
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       color: #111111;
       border-top: 1.5px solid #111111;
-      margin-top: 8px;
-      padding-top: 12px;
+      margin-top: 6px;
+      padding-top: 6px;
     }
 
-    /* Footer */
-    .footer {
-      border-top: 1px solid #E5E7EB;
-      padding-top: 24px;
+    /* Footer & Signatory */
+    .footer-grid {
+      border-left: 1px solid #111111;
+      border-right: 1px solid #111111;
+      border-bottom: 1px solid #111111;
+      border-radius: 0 0 6px 6px;
+      padding: 12px 16px;
+      background: #ffffff;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+    .stamp-box {
+      border: 1px dashed #9CA3AF;
+      border-radius: 4px;
+      padding: 6px 14px;
+      display: inline-block;
       text-align: center;
-      font-size: 11px;
-      color: #9CA3AF;
-      line-height: 1.6;
+      background: #FAF9F6;
+      margin: 6px 0;
     }
 
-    /* ==========================================================================
-       PRINT & PDF STYLES (-webkit-print-color-adjust: exact, multi-page watermark)
-       ========================================================================== */
     @media print {
       body {
         background: transparent !important;
         padding: 0 !important;
         margin: 0 !important;
       }
-      .action-bar {
-        display: none !important;
-      }
+      .action-bar { display: none !important; }
       .invoice-sheet {
         box-shadow: none !important;
-        border: none !important;
-        padding: 20px 24px !important;
+        border: 1px solid #111111 !important;
+        padding: 18px 22px !important;
         max-width: 100% !important;
         border-radius: 0 !important;
       }
@@ -398,7 +471,7 @@ export async function GET(
         position: fixed !important;
         top: 50% !important;
         left: 50% !important;
-        transform: translate(-50%, -50%) rotate(${WATERMARK_CONFIG.rotationDeg}deg) !important;
+        transform: translate(-50%, -50%) rotate(0deg) !important;
         width: 52% !important;
         opacity: ${WATERMARK_CONFIG.opacity} !important;
         z-index: 0 !important;
@@ -408,19 +481,22 @@ export async function GET(
     }
 
     @media (max-width: 680px) {
-      body { padding: 12px; }
-      .invoice-sheet { padding: 24px 20px; }
+      body { padding: 8px; }
+      .invoice-sheet { padding: 14px; }
+      .header-box { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .invoice-title, .invoice-sub, .invoice-tag { text-align: left; }
+      .seller-strip { grid-template-columns: 1fr; }
       .meta-grid { grid-template-columns: 1fr; }
-      .header { flex-direction: column; gap: 16px; }
-      .company-details { text-align: left; }
-      .totals-card { width: 100%; }
-      .watermark-container { width: 70%; }
+      .meta-box-left { border-right: none; border-bottom: 1px solid #111111; }
+      .summary-grid { grid-template-columns: 1fr; }
+      .totals-box { border-left: none; padding-left: 0; }
+      .footer-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Action Toolbar (Single-tab navigation, no new tabs) -->
+  <!-- Top Action Toolbar -->
   <div class="action-bar no-print">
     <a href="/account/orders" class="btn btn-back">
       &larr; Back to My Orders
@@ -440,7 +516,7 @@ export async function GET(
     </div>
   </div>
 
-  <!-- A4 Paper Invoice Document -->
+  <!-- A4 Paper GST Tax Invoice Document -->
   <div class="invoice-sheet">
 
     <!-- WATERMARK LAYER -->
@@ -451,109 +527,207 @@ export async function GET(
     <!-- INVOICE CONTENT LAYER -->
     <div class="content-layer">
 
-      <!-- Header with Logo and Company Info -->
-      <div class="header">
+      <!-- Header Box -->
+      <div class="header-box">
         <div>
           <div class="logo-wordmark">VIOLA</div>
           <div class="logo-sub">Premium Audio &amp; Acoustic Retail</div>
         </div>
-        <div class="company-details">
-          <div class="company-name">VIOLA AUDIO PVT LTD</div>
-          <div>Acoustic Studio, Bandra West</div>
-          <div>Mumbai, Maharashtra 400050</div>
-          <div>GSTIN: 27AABCU9603R1ZM</div>
-          <div>support@violaaudio.in | +91 98765 43210</div>
+        <div>
+          <div class="invoice-title">TAX INVOICE</div>
+          <div class="invoice-sub">(Issued under Rule 46 of CGST Rules, 2017)</div>
+          <div class="invoice-tag">Original for Recipient</div>
         </div>
       </div>
 
-      <!-- Title Row -->
-      <div class="invoice-title-row">
-        <div class="invoice-title">Tax Invoice</div>
-        <div class="invoice-tag">${order.payment_status?.toUpperCase() || "PAID"}</div>
+      <!-- Seller Info Strip -->
+      <div class="seller-strip">
+        <div>
+          <strong>VIOLA AUDIO PRIVATE LIMITED</strong><br />
+          Acoustic Studio, Bandra West, Mumbai, Maharashtra 400050<br />
+          CIN: U32109MH2023PTC401829 | support@violaaudio.in | +91 98765 43210
+        </div>
+        <div style="text-align: right;">
+          <strong>GSTIN: 27AABCU9603R1ZM</strong><br />
+          PAN: AABCU9603R | State: Maharashtra (Code: 27)<br />
+          Place of Supply: Maharashtra (27)
+        </div>
       </div>
 
-      <!-- Customer Address & Invoice Metadata -->
+      <!-- 2-Column Meta Grid -->
       <div class="meta-grid">
-        <div class="meta-box">
-          <div class="meta-heading">Billed &amp; Shipped To</div>
+        <div class="meta-box-left">
+          <div class="meta-heading">Details of Receiver (Billed &amp; Shipped To)</div>
           <div class="customer-name">${customerName}</div>
-          ${line1 ? `<div>${line1}</div>` : ""}
-          ${line2 ? `<div>${line2}</div>` : ""}
-          ${cityStatePin ? `<div>${cityStatePin}</div>` : ""}
-          <div><strong>Phone:</strong> ${customerPhone}</div>
-          <div><strong>Email:</strong> ${order.email || "N/A"}</div>
+          ${addressLines.map(l => `<div>${l}</div>`).join("")}
+          <div><strong>${cityStatePin}</strong></div>
+          <div style="margin-top: 4px; color: #4B5563;">
+            <strong>Phone:</strong> ${customerPhone} &nbsp;|&nbsp; <strong>Email:</strong> ${order.email || "N/A"}
+          </div>
+          <div style="color: #4B5563;">
+            <strong>State:</strong> ${state} (Code: 27) &nbsp;|&nbsp; <strong>GSTIN:</strong> Unregistered Consumer
+          </div>
         </div>
 
-        <div class="meta-box">
-          <div class="meta-heading">Invoice Details</div>
-          <div><strong>Invoice No:</strong> VLA-${order.order_number}</div>
-          <div><strong>Order Reference:</strong> #${order.order_number}</div>
-          <div><strong>Invoice Date:</strong> ${placedDate}</div>
-          <div><strong>Place of Supply:</strong> Maharashtra (27)</div>
-          <div><strong>Payment Method:</strong> ${order.payment_method || "Online"}</div>
-          <div><strong>Payment Status:</strong> ${order.payment_status?.toUpperCase() || "PAID"}</div>
+        <div class="meta-box-right">
+          <div class="meta-heading">Tax Invoice &amp; Transport Details</div>
+          <div style="display: grid; grid-template-columns: 120px 1fr; gap: 4px;">
+            <span style="color: #6B7280;">Invoice Number:</span>
+            <strong style="font-family: monospace;">VLA-${order.order_number}</strong>
+
+            <span style="color: #6B7280;">Invoice Date:</span>
+            <strong>${placedDate}</strong>
+
+            <span style="color: #6B7280;">Order Reference:</span>
+            <strong>#${order.order_number}</strong>
+
+            <span style="color: #6B7280;">Place of Supply:</span>
+            <span>Maharashtra (27)</span>
+
+            <span style="color: #6B7280;">Reverse Charge:</span>
+            <span>No</span>
+
+            <span style="color: #6B7280;">Payment Method:</span>
+            <span style="text-transform: uppercase;">${order.payment_method || "Online"}</span>
+
+            <span style="color: #6B7280;">Payment Status:</span>
+            <strong style="color: #15803D; text-transform: uppercase;">${order.payment_status || "PAID"}</strong>
+          </div>
         </div>
       </div>
 
-      <!-- Items Table -->
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 40px;">#</th>
-            <th>Description</th>
-            <th>SKU</th>
-            <th class="text-right" style="width: 60px;">Qty</th>
-            <th class="text-right" style="width: 130px;">Unit Price (INR)</th>
-            <th class="text-right" style="width: 140px;">Total (INR)</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${items
-            .map(
-              (item: any, idx: number) => `
-          <tr>
-            <td>${idx + 1}</td>
-            <td>
-              <div class="item-title">${item.name_snapshot}</div>
-              ${item.variant_label ? `<div style="font-size: 11px; color: #6B7280;">Variant: ${item.variant_label}</div>` : ""}
-            </td>
-            <td><span class="item-sku">${item.sku_snapshot || "VLA-SKU"}</span></td>
-            <td class="text-right">${item.qty}</td>
-            <td class="text-right">₹ ${Number(item.unit_price).toLocaleString("en-IN")}</td>
-            <td class="text-right"><strong>₹ ${(item.qty * Number(item.unit_price)).toLocaleString("en-IN")}</strong></td>
-          </tr>
-          `
-            )
-            .join("")}
-        </tbody>
-      </table>
+      <!-- Items Table with Full GST Structure -->
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 30px; text-align: center;">#</th>
+              <th>Description of Goods</th>
+              <th style="width: 50px; text-align: center;">HSN</th>
+              <th style="width: 40px; text-align: center;">Qty</th>
+              <th style="width: 95px; text-align: right;">Rate (₹)</th>
+              <th style="width: 95px; text-align: right;">Taxable (₹)</th>
+              <th style="width: 75px; text-align: right;">CGST (9%)</th>
+              <th style="width: 75px; text-align: right;">SGST (9%)</th>
+              <th style="width: 100px; text-align: right;">Total (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${computedItems
+              .map(
+                (item: any, idx: number) => `
+            <tr>
+              <td class="text-center" style="color: #6B7280;">${idx + 1}</td>
+              <td>
+                <div class="item-title">${item.name_snapshot}</div>
+                <div class="item-sku">SKU: ${item.sku_snapshot || "VLA-SKU"}${item.variant_label ? ` | Variant: ${item.variant_label}` : ""}</div>
+              </td>
+              <td class="text-center" style="font-family: monospace; color: #4B5563;">${item.hsnCode}</td>
+              <td class="text-center font-weight-bold"><strong>${item.qty}</strong></td>
+              <td class="text-right">${formatINR(item.unitPrice)}</td>
+              <td class="text-right"><strong>${formatINR(item.taxableValue)}</strong></td>
+              <td class="text-right" style="color: #4B5563;">${formatINR(item.cgst)}</td>
+              <td class="text-right" style="color: #4B5563;">${formatINR(item.sgst)}</td>
+              <td class="text-right"><strong>${formatINR(item.lineTotal)}</strong></td>
+            </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+          <tfoot>
+            <tr style="background: #faf9f6; font-weight: bold; border-top: 2px solid #111111;">
+              <td colspan="3" style="text-align: right; text-transform: uppercase; color: #4B5563;">
+                Total Items: ${computedItems.length}
+              </td>
+              <td class="text-center">${computedItems.reduce((s: number, i: any) => s + i.qty, 0)}</td>
+              <td></td>
+              <td class="text-right">${formatINR(totalTaxable)}</td>
+              <td class="text-right">${formatINR(totalCgst)}</td>
+              <td class="text-right">${formatINR(totalSgst)}</td>
+              <td class="text-right" style="font-size: 13px;">${formatINR(totalAmount)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
 
-      <!-- Totals Summary Card -->
-      <div class="totals-wrapper">
-        <div class="totals-card">
+      <!-- Dedicated GST Tax Summary & Totals -->
+      <div class="summary-grid">
+        <div>
+          <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; color: #4B5563; margin-bottom: 4px;">
+            GST Tax Breakdown (Intra-State: Maharashtra 27)
+          </div>
+          <table class="gst-table">
+            <thead>
+              <tr>
+                <th style="text-align: left;">HSN/SAC</th>
+                <th style="text-align: right;">Taxable Value</th>
+                <th style="text-align: right;">CGST (9%)</th>
+                <th style="text-align: right;">SGST (9%)</th>
+                <th style="text-align: right;">Total Tax</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family: monospace;">8518 / 8519</td>
+                <td style="text-align: right;">${formatINR(totalTaxable)}</td>
+                <td style="text-align: right;">${formatINR(totalCgst)}</td>
+                <td style="text-align: right;">${formatINR(totalSgst)}</td>
+                <td style="text-align: right; font-weight: bold;">${formatINR(totalGst)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top: 8px; font-size: 10px; color: #6B7280;">
+            <strong>Amount in Words:</strong><br />
+            <span style="color: #111111; font-weight: 600;">${amountInWords}</span>
+          </div>
+        </div>
+
+        <div class="totals-box">
           <div class="totals-row">
-            <span>Subtotal</span>
-            <span>₹ ${Number(order.subtotal || order.total).toLocaleString("en-IN")}</span>
+            <span>Total Taxable Value</span>
+            <strong>${formatINR(totalTaxable)}</strong>
           </div>
           <div class="totals-row">
-            <span>Shipping Fee</span>
-            <span>${order.shipping_fee > 0 ? "₹ " + Number(order.shipping_fee).toLocaleString("en-IN") : "FREE"}</span>
+            <span>Central GST (CGST @ 9%)</span>
+            <span>${formatINR(totalCgst)}</span>
           </div>
           <div class="totals-row">
-            <span>GST Included (18%)</span>
-            <span>₹ ${Math.round((Number(order.total) * 18) / 118).toLocaleString("en-IN")}</span>
+            <span>State GST (SGST @ 9%)</span>
+            <span>${formatINR(totalSgst)}</span>
+          </div>
+          <div class="totals-row">
+            <span>Shipping &amp; Insurance</span>
+            <span style="color: #15803D; font-weight: 600;">FREE</span>
           </div>
           <div class="totals-row final">
-            <span>Total Paid</span>
-            <span>₹ ${Number(order.total).toLocaleString("en-IN")}</span>
+            <span>Grand Total (INR)</span>
+            <span>${formatINR(totalAmount)}</span>
           </div>
         </div>
       </div>
 
-      <!-- Legal Declaration Footer -->
-      <div class="footer">
-        <div>This is a computer-generated tax invoice. Authorized signatory not required.</div>
-        <div>VIOLA Audio • Registered Under Central Goods and Services Tax Act 2017</div>
+      <!-- Footer & Signatory Strip -->
+      <div class="footer-grid">
+        <div>
+          <strong style="color: #111111; text-transform: uppercase;">Terms &amp; Warranty Conditions:</strong>
+          <p style="margin: 4px 0 2px 0; color: #4B5563;">
+            1. We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.
+          </p>
+          <p style="margin: 0; color: #4B5563;">
+            2. Covered under 1-Year Official Manufacturer Brand Warranty. Computer-generated tax invoice.
+          </p>
+        </div>
+
+        <div style="text-align: right;">
+          <div style="font-weight: bold; color: #111111;">For VIOLA AUDIO PRIVATE LIMITED</div>
+          <div class="stamp-box">
+            <span style="color: #15803D; font-weight: bold; font-size: 10px; display: block;">✔ Digitally Signed</span>
+            <span style="color: #6B7280; font-size: 9px;">Authorised Signatory</span>
+          </div>
+          <div style="font-size: 9px; color: #9CA3AF;">
+            Registered under Central Goods and Services Tax Act 2017
+          </div>
+        </div>
       </div>
 
     </div>

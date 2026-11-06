@@ -67,66 +67,81 @@ export default function CartPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Cart Line Items (2 Cols) */}
           <div className="lg:col-span-2 space-y-4">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="bg-[#F3F4F6] rounded-2xl p-4 sm:p-5 flex items-center gap-4 sm:gap-6"
-              >
-                {/* Thumbnail */}
-                <div className="relative w-20 h-20 bg-white rounded-xl overflow-hidden shrink-0 p-2 flex items-center justify-center">
-                  {item.image ? (
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-contain p-1"
-                    />
-                  ) : (
-                    <ShoppingBag className="w-6 h-6 text-[#9CA3AF]" />
-                  )}
-                </div>
-
-                {/* Details */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-medium text-[#111111] truncate mb-1">
-                    {item.name}
-                  </h3>
-                  <p className="text-xs font-semibold text-[#111111]">
-                    {formatINR(item.price)}
-                  </p>
-                </div>
-
-                {/* Quantity Stepper */}
-                <div className="flex items-center border border-[#E5E7EB] rounded-full h-8 px-2 bg-white shrink-0">
-                  <button
-                    onClick={() => updateQuantity(item.id, item.qty - 1)}
-                    className="p-1 text-[#6B7280] hover:text-[#111111]"
-                    aria-label="Decrease quantity"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="w-7 text-center text-xs font-medium text-[#111111]">
-                    {item.qty}
-                  </span>
-                  <button
-                    onClick={() => updateQuantity(item.id, item.qty + 1)}
-                    className="p-1 text-[#6B7280] hover:text-[#111111]"
-                    aria-label="Increase quantity"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-
-                {/* Remove */}
-                <button
-                  onClick={() => removeItem(item.id)}
-                  className="p-2 text-[#9CA3AF] hover:text-red-600 transition-colors"
-                  aria-label="Remove item"
+            {items.map((item) => {
+              const productHref = `/product/${item.slug || item.productId}`;
+              return (
+                <div
+                  key={item.id}
+                  className="bg-[#F3F4F6] rounded-2xl p-4 sm:p-5 flex items-center gap-4 sm:gap-6 border border-[#E5E7EB] hover:border-[#D1D5DB] transition-all"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  {/* Clickable Thumbnail -> Product Page in same tab */}
+                  <Link
+                    href={productHref}
+                    className="relative w-20 h-20 bg-white rounded-xl overflow-hidden shrink-0 p-2 flex items-center justify-center transition-transform hover:scale-105"
+                    title="Click to review product"
+                  >
+                    {item.image ? (
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-contain p-1"
+                      />
+                    ) : (
+                      <ShoppingBag className="w-6 h-6 text-[#9CA3AF]" />
+                    )}
+                  </Link>
+
+                  {/* Details with Clickable Name */}
+                  <div className="flex-1 min-w-0">
+                    <Link
+                      href={productHref}
+                      className="text-sm font-medium text-[#111111] hover:text-[#C9A227] transition-colors line-clamp-1 block mb-1"
+                      title="Click to review product"
+                    >
+                      {item.name}
+                    </Link>
+                    {item.variant && (
+                      <p className="text-xs text-[#6B7280] mb-1">{item.variant}</p>
+                    )}
+                    <p className="text-xs font-semibold text-[#111111]">
+                      {formatINR(item.price)}
+                    </p>
+                  </div>
+
+                  {/* Quantity Stepper */}
+                  <div className="flex items-center border border-[#E5E7EB] rounded-full h-8 px-2 bg-white shrink-0">
+                    <button
+                      onClick={() => updateQuantity(item.id, item.qty - 1)}
+                      className="p-1 text-[#6B7280] hover:text-[#111111]"
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <span className="w-7 text-center text-xs font-medium text-[#111111]">
+                      {item.qty}
+                    </span>
+                    <button
+                      onClick={() => updateQuantity(item.id, item.qty + 1)}
+                      className="p-1 text-[#6B7280] hover:text-[#111111]"
+                      aria-label="Increase quantity"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  {/* Remove Item Button */}
+                  <button
+                    onClick={() => removeItem(item.id)}
+                    className="p-2 text-[#9CA3AF] hover:text-red-600 hover:bg-[#FEE2E2] rounded-full transition-all"
+                    title="Remove item"
+                    aria-label={`Remove ${item.name} from cart`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           {/* Order Summary (1 Col) */}

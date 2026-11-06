@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
+import { InvoicePreviewModal } from "@/components/invoice/InvoicePreviewModal";
 import { toast } from "sonner";
 
 interface AdminOrder {
@@ -31,6 +32,7 @@ interface AdminOrder {
   shippingAddress: string;
   trackingNumber?: string;
   courier?: string;
+  rawOrder?: any;
 }
 
 export default function AdminOrdersPage() {
@@ -38,6 +40,7 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"All" | "New" | "Processing" | "Shipped" | "Delivered">("All");
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [previewInvoiceOrder, setPreviewInvoiceOrder] = useState<any | null>(null);
   const [newStatus, setNewStatus] = useState<AdminOrder["status"]>("Processing");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [courier, setCourier] = useState("BlueDart Express");
@@ -48,10 +51,27 @@ export default function AdminOrdersPage() {
 
   const fetchOrders = async () => {
     try {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*")
-        .order("placed_at", { ascending: false });
+      let data: any[] | null = null;
+
+      // 1. Fetch through API endpoint (uses service-role client, bypasses client RLS issues)
+      try {
+        const res = await fetch("/api/admin/orders");
+        if (res.ok) {
+          const json = await res.json();
+          data = json.orders;
+        }
+      } catch {
+        // Fallback below
+      }
+
+      // 2. Direct client query fallback
+      if (!data) {
+        const fallback = await supabase
+          .from("orders")
+          .select("*")
+          .order("placed_at", { ascending: false });
+        data = fallback.data;
+      }
 
       if (data) {
         const formatted: AdminOrder[] = data.map((o) => {
@@ -85,6 +105,7 @@ export default function AdminOrdersPage() {
             shippingAddress: addrLine,
             trackingNumber: o.tracking_number,
             courier: o.courier,
+            rawOrder: o,
           };
         });
         setOrders(formatted);
@@ -145,16 +166,32 @@ export default function AdminOrdersPage() {
 
     try {
       const dbStatus = newStatus.toLowerCase();
-      const { error } = await supabase
-        .from("orders")
-        .update({
-          status: dbStatus,
-          tracking_number: trackingNumber.trim() || null,
-          courier: courier.trim() || null,
-        })
-        .eq("id", selectedOrder.id);
 
-      if (error) throw error;
+      // 1. Update via server API
+      const patchRes = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: selectedOrder.id,
+          status: dbStatus,
+          trackingNumber: trackingNumber.trim() || null,
+          courier: courier.trim() || null,
+        }),
+      });
+
+      if (!patchRes.ok) {
+        // Fallback to direct client update
+        const { error } = await supabase
+          .from("orders")
+          .update({
+            status: dbStatus,
+            tracking_number: trackingNumber.trim() || null,
+            courier: courier.trim() || null,
+          })
+          .eq("id", selectedOrder.id);
+
+        if (error) throw error;
+      }
 
       // Update local state
       setOrders((prev) =>
@@ -389,14 +426,14 @@ export default function AdminOrdersPage() {
               </div>
 
               <div className="pt-3 flex items-center justify-between">
-                <a
-                  href={`/api/orders/${selectedOrder.id}/invoice`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs font-medium text-[#181614] hover:underline inline-flex items-center gap-1"
+                <button
+                  type="button"
+                  onClick={() => setPreviewInvoiceOrder(selectedOrder.rawOrder || selectedOrder)}
+                  className="text-xs font-semibold text-[#181614] hover:underline inline-flex items-center gap-1.5 cursor-pointer bg-[#F9F7F3] px-3.5 py-1.5 rounded-full border border-[#EBE5DB]"
                 >
-                  <Printer className="w-3.5 h-3.5" /> Print Invoice
-                </a>
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Preview &amp; Print Bill</span>
+                </button>
 
                 <div className="flex gap-2">
                   <button
@@ -418,6 +455,15 @@ export default function AdminOrdersPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* In-Page Tax Invoice & Watermark Bill Preview Modal */}
+      {previewInvoiceOrder && (
+        <InvoicePreviewModal
+          order={previewInvoiceOrder}
+          isOpen={!!previewInvoiceOrder}
+          onClose={() => setPreviewInvoiceOrder(null)}
+        />
       )}
     </div>
   );

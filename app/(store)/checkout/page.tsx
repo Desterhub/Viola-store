@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Lock, ShieldCheck, Truck, Check, CreditCard } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 export default function CheckoutPage() {
@@ -14,6 +15,8 @@ export default function CheckoutPage() {
   const { items, getSubtotal, clearCart } = useCart();
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const supabase = createClient();
 
   // Form states
   const [email, setEmail] = useState("");
@@ -28,6 +31,27 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     setMounted(true);
+    async function loadAuth() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          setUserId(user.id);
+          if (user.email) setEmail(user.email);
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (profile) {
+            if (profile.full_name) setFullName(profile.full_name);
+            if (profile.phone) setPhone(profile.phone);
+          }
+        }
+      } catch {
+        // Continue
+      }
+    }
+    loadAuth();
   }, []);
 
   if (!mounted) {
@@ -70,6 +94,7 @@ export default function CheckoutPage() {
 
     try {
       const orderPayload = {
+        userId,
         items,
         contact: { email, phone },
         shippingAddress: {

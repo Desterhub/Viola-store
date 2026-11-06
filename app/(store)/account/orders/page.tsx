@@ -16,6 +16,7 @@ import {
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
 import { CertificateModal } from "@/components/account/CertificateModal";
+import { InvoicePreviewModal } from "@/components/invoice/InvoicePreviewModal";
 import { toast } from "sonner";
 
 interface OrderItem {
@@ -48,6 +49,7 @@ export default function MyOrdersPage() {
   const [supportModalOrder, setSupportModalOrder] = useState<string | null>(null);
   const [supportMessage, setSupportMessage] = useState("");
   const [certificateOrder, setCertificateOrder] = useState<RealOrder | null>(null);
+  const [previewInvoiceOrder, setPreviewInvoiceOrder] = useState<RealOrder | null>(null);
   const supabase = createClient();
 
   useEffect(() => {
@@ -68,7 +70,19 @@ export default function MyOrdersPage() {
           setUserName(user.email.split("@")[0]);
         }
 
-        const { data: userOrders, error } = await supabase
+        // 1. Fetch through API endpoint for robust auth linking and server-side data access
+        const res = await fetch("/api/account/orders");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.orders && json.orders.length > 0) {
+            setOrders(json.orders);
+            setExpandedOrderId(json.orders[0].id);
+            return;
+          }
+        }
+
+        // 2. Direct client query fallback
+        const { data: userOrders } = await supabase
           .from("orders")
           .select("*, order_items(*)")
           .eq("user_id", user.id)
@@ -121,8 +135,8 @@ export default function MyOrdersPage() {
     setExpandedOrderId(expandedOrderId === id ? null : id);
   };
 
-  const handleDownloadInvoice = (orderId: string) => {
-    window.open(`/api/orders/${orderId}/invoice`, "_blank");
+  const handleDownloadInvoice = (order: RealOrder) => {
+    setPreviewInvoiceOrder(order);
   };
 
   if (loading) {
@@ -296,11 +310,11 @@ export default function MyOrdersPage() {
                         <span>Certificate & Calibration</span>
                       </button>
                       <button
-                        onClick={() => handleDownloadInvoice(order.id)}
-                        className="h-9 px-4 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5"
+                        onClick={() => handleDownloadInvoice(order)}
+                        className="h-9 px-4 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Download GST Invoice</span>
+                        <span>View &amp; Print Bill</span>
                       </button>
                     </div>
                   </div>
@@ -316,6 +330,15 @@ export default function MyOrdersPage() {
         <CertificateModal
           order={certificateOrder}
           onClose={() => setCertificateOrder(null)}
+        />
+      )}
+
+      {/* In-Page Tax Invoice & Watermark Bill Preview Modal */}
+      {previewInvoiceOrder && (
+        <InvoicePreviewModal
+          order={previewInvoiceOrder}
+          isOpen={!!previewInvoiceOrder}
+          onClose={() => setPreviewInvoiceOrder(null)}
         />
       )}
     </div>

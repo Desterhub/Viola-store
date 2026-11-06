@@ -5,10 +5,10 @@ import { StatCard } from "@/components/admin/StatCard";
 import { SalesChart } from "@/components/admin/SalesChart";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { formatINR } from "@/lib/utils/currency";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function AdminDashboardPage() {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   let stats: any = {
     total_sales: 0,
@@ -26,6 +26,13 @@ export default async function AdminDashboardPage() {
   try {
     const { data: dbStats } = await supabase.rpc("get_admin_dashboard_stats", { p_days: 30 });
     if (dbStats) stats = dbStats;
+
+    // Real orders aggregation fallback if RPC has not computed historical deltas yet
+    const { data: allOrders } = await supabase.from("orders").select("total");
+    if (allOrders && allOrders.length > 0) {
+      stats.orders_count = allOrders.length;
+      stats.total_sales = allOrders.reduce((sum: number, o: any) => sum + (Number(o.total) || 0), 0);
+    }
 
     // Get count of registered profiles
     const { count: customerCount } = await supabase

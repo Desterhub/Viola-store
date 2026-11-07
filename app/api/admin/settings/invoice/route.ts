@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { DEFAULT_INVOICE_CONFIG, InvoiceCustomizationConfig } from "@/lib/constants/invoiceConfig";
+import {
+  DEFAULT_INVOICE_CONFIG,
+  InvoiceCustomizationConfig,
+  TemplateVersionRecord,
+  mergeInvoiceConfig,
+} from "@/lib/constants/invoiceConfig";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -9,7 +14,7 @@ export async function GET(req: NextRequest) {
   try {
     const adminClient = createAdminClient();
 
-    // Query settings table where key = 'invoice_customization'
+    // 1. Query active published invoice customization settings
     const { data: row, error } = await adminClient
       .from("settings")
       .select("*")
@@ -20,26 +25,36 @@ export async function GET(req: NextRequest) {
       console.warn("Could not fetch invoice settings from Supabase:", error.message);
     }
 
+    let activeConfig = DEFAULT_INVOICE_CONFIG;
     if (row) {
       const savedConfig = (row as any).value || (row as any).jsonb || (row as any).data;
       if (savedConfig && typeof savedConfig === "object") {
-        return NextResponse.json({
-          config: {
-            ...DEFAULT_INVOICE_CONFIG,
-            ...savedConfig,
-            company: { ...DEFAULT_INVOICE_CONFIG.company, ...(savedConfig.company || {}) },
-            watermark: { ...DEFAULT_INVOICE_CONFIG.watermark, ...(savedConfig.watermark || {}) },
-            signature: { ...DEFAULT_INVOICE_CONFIG.signature, ...(savedConfig.signature || {}) },
-            bankDetails: { ...DEFAULT_INVOICE_CONFIG.bankDetails, ...(savedConfig.bankDetails || {}) },
-          },
-        });
+        activeConfig = mergeInvoiceConfig(savedConfig);
       }
     }
 
-    return NextResponse.json({ config: DEFAULT_INVOICE_CONFIG });
+    // 2. Query template version history
+    const { data: historyRow } = await adminClient
+      .from("settings")
+      .select("*")
+      .eq("key", "invoice_template_history")
+      .maybeSingle();
+
+    let versions: TemplateVersionRecord[] = [];
+    if (historyRow) {
+      const rawHistory = (historyRow as any).value || (historyRow as any).jsonb;
+      if (Array.isArray(rawHistory)) {
+        versions = rawHistory;
+      }
+    }
+
+    return NextResponse.json({
+      config: activeConfig,
+      versions,
+    });
   } catch (err: any) {
     console.error("GET /api/admin/settings/invoice error:", err);
-    return NextResponse.json({ config: DEFAULT_INVOICE_CONFIG });
+    return NextResponse.json({ config: DEFAULT_INVOICE_CONFIG, versions: [] });
   }
 }
 
@@ -48,19 +63,52 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const adminClient = createAdminClient();
 
-    const merged: InvoiceCustomizationConfig = {
-      ...DEFAULT_INVOICE_CONFIG,
-      ...body,
-      company: { ...DEFAULT_INVOICE_CONFIG.company, ...(body.company || {}) },
-      watermark: { ...DEFAULT_INVOICE_CONFIG.watermark, ...(body.watermark || {}) },
-      signature: { ...DEFAULT_INVOICE_CONFIG.signature, ...(body.signature || {}) },
-      bankDetails: { ...DEFAULT_INVOICE_CONFIG.bankDetails, ...(body.bankDetails || {}) },
-      declarationText: body.declarationText ?? DEFAULT_INVOICE_CONFIG.declarationText,
-      warrantyText: body.warrantyText ?? DEFAULT_INVOICE_CONFIG.warrantyText,
-    };
+    // Check for special action: restore a previous version or reset
+    if (body.action === "restore_version" && body.versionConfig) {
+      const restored = mergeInvoiceConfig(body.versionConfig);
 
-    // The Supabase settings table schema is: key TEXT PRIMARY KEY, value JSONB NOT NULL
-    const { error } = await adminClient
+      const { error: upsertErr } = await adminClient
+        .from("settings")
+        .upsert(
+          {
+            key: "invoice_customization",
+            value: restored,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "key" }
+        );
+
+      if (upsertErr) {
+        return NextResponse.json({ error: upsertErr.message }, { status: 500 });
+      }
+
+      return NextResponse.json({ success: true, config: restored });
+    }
+
+    if (body.action === "reset_defaults") {
+      const { error: resetErr } = await adminClient
+        .from("settings")
+        .upsert(
+          {
+            key: "invoice_customization",
+            value: DEFAULT_INVOICE_CONFIG,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "key" }
+        );
+
+      if (resetErr) {
+        return NextResponse.json({ error: resetErr.message }, { status: 500 });
+      }
+
+      return NextResponse.json({ success: true, config: DEFAULT_INVOICE_CONFIG });
+    }
+
+    // Standard Save & Publish
+    const merged: InvoiceCustomizationConfig = mergeInvoiceConfig(body.config || body);
+
+    // Save active configuration to Supabase settings table
+    const { error: saveErr } = await adminClient
       .from("settings")
       .upsert(
         {
@@ -71,12 +119,47 @@ export async function POST(req: NextRequest) {
         { onConflict: "key" }
       );
 
-    if (error) {
-      console.error("Failed to save invoice customization settings to Supabase:", error);
+    if (saveErr) {
+      console.error("Failed to save invoice settings to Supabase:", saveErr);
       return NextResponse.json(
-        { error: error.message || "Failed to persist to database" },
+        { error: saveErr.message || "Failed to persist invoice settings to database" },
         { status: 500 }
       );
+    }
+
+    // Append to template version history
+    try {
+      const { data: historyRow } = await adminClient
+        .from("settings")
+        .select("*")
+        .eq("key", "invoice_template_history")
+        .maybeSingle();
+
+      const existingVersions: TemplateVersionRecord[] = (historyRow as any)?.value || [];
+      const newVersionNum = existingVersions.length > 0 ? existingVersions[0].version + 1 : 1;
+
+      const newVersionRecord: TemplateVersionRecord = {
+        id: `ver-${Date.now()}`,
+        version: newVersionNum,
+        name: body.versionName || `Version ${newVersionNum}`,
+        savedAt: new Date().toISOString(),
+        adminName: body.adminName || "Admin",
+        summary: body.versionSummary || "Custom invoice layout & branding updates",
+        config: merged,
+      };
+
+      const updatedHistory = [newVersionRecord, ...existingVersions].slice(0, 20); // keep last 20 revisions
+
+      await adminClient.from("settings").upsert(
+        {
+          key: "invoice_template_history",
+          value: updatedHistory,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "key" }
+      );
+    } catch (historyErr) {
+      console.warn("Could not append to template history:", historyErr);
     }
 
     return NextResponse.json({ success: true, config: merged });

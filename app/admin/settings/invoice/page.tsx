@@ -28,12 +28,36 @@ export default function AdminInvoiceSettingsPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    // 1. Initial load from localStorage for instantaneous response
+    try {
+      const cached = localStorage.getItem("viola_invoice_config");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === "object") {
+          setConfig((prev) => ({
+            ...prev,
+            ...parsed,
+            company: { ...prev.company, ...(parsed.company || {}) },
+            watermark: { ...prev.watermark, ...(parsed.watermark || {}) },
+            signature: { ...prev.signature, ...(parsed.signature || {}) },
+            bankDetails: { ...prev.bankDetails, ...(parsed.bankDetails || {}) },
+          }));
+        }
+      }
+    } catch {}
+
+    // 2. Fetch server-persisted settings
     async function fetchSettings() {
       try {
         const res = await fetch("/api/admin/settings/invoice");
         if (res.ok) {
           const json = await res.json();
-          if (json.config) setConfig(json.config);
+          if (json.config) {
+            setConfig(json.config);
+            try {
+              localStorage.setItem("viola_invoice_config", JSON.stringify(json.config));
+            } catch {}
+          }
         }
       } catch {
         // Fallback
@@ -47,18 +71,34 @@ export default function AdminInvoiceSettingsPage() {
   const handleSave = async () => {
     setSaving(true);
     try {
+      // 1. Instantly store to localStorage as safe local cache
+      try {
+        localStorage.setItem("viola_invoice_config", JSON.stringify(config));
+      } catch {}
+
+      // 2. Persist to Supabase database
       const res = await fetch("/api/admin/settings/invoice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(config),
       });
 
+      const responseData = await res.json().catch(() => ({}));
+
       if (!res.ok) {
-        throw new Error("Failed to save settings");
+        throw new Error(responseData.error || "Failed to save settings to database");
+      }
+
+      if (responseData.config) {
+        setConfig(responseData.config);
+        try {
+          localStorage.setItem("viola_invoice_config", JSON.stringify(responseData.config));
+        } catch {}
       }
 
       toast.success("Invoice settings & digital signature updated successfully!");
     } catch (err: any) {
+      console.error("Save settings error:", err);
       toast.error(err.message || "Failed to save settings");
     } finally {
       setSaving(false);
@@ -67,6 +107,9 @@ export default function AdminInvoiceSettingsPage() {
 
   const handleReset = () => {
     setConfig(DEFAULT_INVOICE_CONFIG);
+    try {
+      localStorage.setItem("viola_invoice_config", JSON.stringify(DEFAULT_INVOICE_CONFIG));
+    } catch {}
     toast.info("Reset to default configuration");
   };
 
@@ -624,3 +667,4 @@ export default function AdminInvoiceSettingsPage() {
     </div>
   );
 }
+

@@ -21,6 +21,25 @@ export function InvoicePreviewModal({ order, isOpen, onClose, customConfig }: In
       setConfig(customConfig);
       return;
     }
+
+    // Try localStorage cache first for instant synchronous render
+    try {
+      const cached = localStorage.getItem("viola_invoice_config");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === "object") {
+          setConfig((prev) => ({
+            ...prev,
+            ...parsed,
+            company: { ...prev.company, ...(parsed.company || {}) },
+            watermark: { ...prev.watermark, ...(parsed.watermark || {}) },
+            signature: { ...prev.signature, ...(parsed.signature || {}) },
+            bankDetails: { ...prev.bankDetails, ...(parsed.bankDetails || {}) },
+          }));
+        }
+      }
+    } catch {}
+
     // Fetch live admin customization settings
     async function loadSettings() {
       try {

@@ -89,3 +89,4 @@ export const DEFAULT_INVOICE_CONFIG: InvoiceCustomizationConfig = {
   warrantyText:
     "Covered under 1-Year Official Manufacturer Brand Warranty. Computer-generated tax invoice.",
 };
+

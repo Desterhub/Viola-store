@@ -21,12 +21,22 @@ export async function GET(
   try {
     const { data: configRow } = await adminClient
       .from("settings")
-      .select("jsonb")
+      .select("*")
       .eq("key", "invoice_customization")
       .maybeSingle();
 
-    if (configRow?.jsonb) {
-      invoiceConfig = { ...DEFAULT_INVOICE_CONFIG, ...configRow.jsonb };
+    if (configRow) {
+      const saved = (configRow as any).value || (configRow as any).jsonb || (configRow as any).data;
+      if (saved && typeof saved === "object") {
+        invoiceConfig = {
+          ...DEFAULT_INVOICE_CONFIG,
+          ...saved,
+          company: { ...DEFAULT_INVOICE_CONFIG.company, ...(saved.company || {}) },
+          watermark: { ...DEFAULT_INVOICE_CONFIG.watermark, ...(saved.watermark || {}) },
+          signature: { ...DEFAULT_INVOICE_CONFIG.signature, ...(saved.signature || {}) },
+          bankDetails: { ...DEFAULT_INVOICE_CONFIG.bankDetails, ...(saved.bankDetails || {}) },
+        };
+      }
     }
   } catch {
     // Fallback

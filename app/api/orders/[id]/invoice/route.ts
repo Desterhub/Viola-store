@@ -161,8 +161,13 @@ export async function GET(
   const watermarkOpacity = invoiceConfig.watermark.enabled ? invoiceConfig.watermark.opacity : 0;
   const watermarkWidth = invoiceConfig.watermark.widthPercent || 54;
   let watermarkTop = "50%";
-  if (invoiceConfig.watermark.verticalPosition === "top") watermarkTop = "38%";
-  if (invoiceConfig.watermark.verticalPosition === "lower") watermarkTop = "62%";
+  if (invoiceConfig.watermark.topPercent !== undefined && invoiceConfig.watermark.topPercent !== null) {
+    watermarkTop = `${invoiceConfig.watermark.topPercent}%`;
+  } else if (invoiceConfig.watermark.verticalPosition === "top") {
+    watermarkTop = "35%";
+  } else if (invoiceConfig.watermark.verticalPosition === "lower") {
+    watermarkTop = "65%";
+  }
 
   const html = `<!DOCTYPE html>
 <html lang="en">

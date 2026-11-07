@@ -121,8 +121,13 @@ export function InvoicePreviewModal({ order, isOpen, onClose, customConfig }: In
   const watermarkOpacity = config.watermark.enabled ? config.watermark.opacity : 0;
   const watermarkWidth = config.watermark.widthPercent || 54;
   let watermarkTopPercent = "50%";
-  if (config.watermark.verticalPosition === "top") watermarkTopPercent = "38%";
-  if (config.watermark.verticalPosition === "lower") watermarkTopPercent = "62%";
+  if (config.watermark.topPercent !== undefined && config.watermark.topPercent !== null) {
+    watermarkTopPercent = `${config.watermark.topPercent}%`;
+  } else if (config.watermark.verticalPosition === "top") {
+    watermarkTopPercent = "35%";
+  } else if (config.watermark.verticalPosition === "lower") {
+    watermarkTopPercent = "65%";
+  }
 
   const handlePrint = () => {
     // Print in-page without navigating away or opening new browser tabs

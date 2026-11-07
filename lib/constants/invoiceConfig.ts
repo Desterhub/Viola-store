@@ -29,7 +29,8 @@ export interface InvoiceWatermarkSettings {
   enabled: boolean;
   opacity: number; // 0.15 to 0.50
   widthPercent: number; // 35 to 70
-  verticalPosition: "center" | "top" | "lower";
+  verticalPosition: "center" | "top" | "lower" | "custom";
+  topPercent: number; // 18 to 82 (default 50)
   rotationDeg: number;
 }
 
@@ -68,6 +69,7 @@ export const DEFAULT_INVOICE_CONFIG: InvoiceCustomizationConfig = {
     opacity: 0.32, // 32% - vividly visible original logo colors (magenta/purple wing & gray wordmark)
     widthPercent: 54, // 54% of page width
     verticalPosition: "center",
+    topPercent: 50,
     rotationDeg: 0, // 0° straight horizontal
   },
   signature: {

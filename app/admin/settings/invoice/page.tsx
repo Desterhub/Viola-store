@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -15,6 +15,8 @@ import {
   Sliders,
   ShieldCheck,
   Award,
+  Move,
+  GripVertical,
 } from "lucide-react";
 import { DEFAULT_INVOICE_CONFIG, InvoiceCustomizationConfig } from "@/lib/constants/invoiceConfig";
 import { InvoicePreviewModal } from "@/components/invoice/InvoicePreviewModal";
@@ -140,11 +142,66 @@ export default function AdminInvoiceSettingsPage() {
     ],
   };
 
+  const previewSheetRef = useRef<HTMLDivElement>(null);
+  const [isDraggingWatermark, setIsDraggingWatermark] = useState(false);
+
   const watermarkOpacity = config.watermark.enabled ? config.watermark.opacity : 0;
   const watermarkWidth = config.watermark.widthPercent || 54;
-  let watermarkTopPercent = "50%";
-  if (config.watermark.verticalPosition === "top") watermarkTopPercent = "38%";
-  if (config.watermark.verticalPosition === "lower") watermarkTopPercent = "62%";
+  
+  const currentTopPercent =
+    config.watermark.topPercent !== undefined && config.watermark.topPercent !== null
+      ? config.watermark.topPercent
+      : config.watermark.verticalPosition === "top"
+      ? 35
+      : config.watermark.verticalPosition === "lower"
+      ? 65
+      : 50;
+
+  const updateWatermarkPositionFromY = (clientY: number) => {
+    if (!previewSheetRef.current) return;
+    const rect = previewSheetRef.current.getBoundingClientRect();
+    const relativeY = clientY - rect.top;
+    let percent = Math.round((relativeY / rect.height) * 100);
+    percent = Math.max(18, Math.min(82, percent)); // clamp to visible A4 area
+
+    let label: "top" | "center" | "lower" | "custom" = "custom";
+    if (percent === 35) label = "top";
+    else if (percent === 50) label = "center";
+    else if (percent === 65) label = "lower";
+
+    setConfig((prev) => ({
+      ...prev,
+      watermark: {
+        ...prev.watermark,
+        verticalPosition: label,
+        topPercent: percent,
+      },
+    }));
+  };
+
+  const handleMouseDownWatermark = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDraggingWatermark(true);
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      updateWatermarkPositionFromY(moveEvent.clientY);
+    };
+
+    const onMouseUp = () => {
+      setIsDraggingWatermark(false);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
+
+  const handleTouchMoveWatermark = (e: React.TouchEvent) => {
+    if (e.touches && e.touches[0]) {
+      updateWatermarkPositionFromY(e.touches[0].clientY);
+    }
+  };
 
   const totalAmount = sampleOrder.total;
   const taxableVal = Math.round((totalAmount * 100) / 118);
@@ -376,29 +433,93 @@ export default function AdminInvoiceSettingsPage() {
               </div>
 
               <div>
-                <label className="block font-medium text-[#181614] mb-1.5">
-                  Vertical Placement on Page
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["top", "center", "lower"] as const).map((pos) => (
-                    <button
-                      key={pos}
-                      type="button"
-                      onClick={() =>
-                        setConfig({
-                          ...config,
-                          watermark: { ...config.watermark, verticalPosition: pos },
-                        })
-                      }
-                      className={`h-8 rounded-lg border text-xs font-medium capitalize transition-all ${
-                        config.watermark.verticalPosition === pos
-                          ? "bg-[#581825] text-white border-[#581825]"
-                          : "bg-[#FAF6F0] text-[#736E67] border-[#EBE5DB] hover:bg-white"
-                      }`}
-                    >
-                      {pos === "top" ? "Higher" : pos === "lower" ? "Lower" : "Center"}
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block font-medium text-[#181614]">
+                    Vertical Placement on Page
+                  </label>
+                  <span className="text-[11px] font-bold text-[#581825]">
+                    {currentTopPercent}% (
+                    {config.watermark.verticalPosition === "top"
+                      ? "Higher"
+                      : config.watermark.verticalPosition === "lower"
+                      ? "Lower"
+                      : config.watermark.verticalPosition === "center"
+                      ? "Center"
+                      : "Custom"}
+                    )
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 mb-3">
+                  {(["top", "center", "lower"] as const).map((pos) => {
+                    const targetPercent = pos === "top" ? 35 : pos === "lower" ? 65 : 50;
+                    const isSelected =
+                      config.watermark.verticalPosition === pos ||
+                      (config.watermark.verticalPosition !== "custom" && currentTopPercent === targetPercent);
+
+                    return (
+                      <button
+                        key={pos}
+                        type="button"
+                        onClick={() =>
+                          setConfig({
+                            ...config,
+                            watermark: {
+                              ...config.watermark,
+                              verticalPosition: pos,
+                              topPercent: targetPercent,
+                            },
+                          })
+                        }
+                        className={`h-8 rounded-lg border text-xs font-semibold capitalize transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-[#581825] text-white border-[#581825] shadow-xs"
+                            : "bg-[#FAF6F0] text-[#736E67] border-[#EBE5DB] hover:bg-white"
+                        }`}
+                      >
+                        {pos === "top" ? "Higher" : pos === "lower" ? "Lower" : "Center"}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Precision Slider & Interactive Drag Information */}
+                <div className="space-y-2 bg-[#FAF6F0] p-3 rounded-xl border border-[#EBE5DB]">
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-[#181614] font-medium flex items-center gap-1.5">
+                      <Move className="w-3.5 h-3.5 text-[#581825]" />
+                      <span>Drag &amp; Position Slider</span>
+                    </span>
+                    <span className="font-mono font-bold text-[#581825]">{currentTopPercent}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="18"
+                    max="82"
+                    value={currentTopPercent}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        watermark: {
+                          ...config.watermark,
+                          verticalPosition: "custom",
+                          topPercent: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full accent-[#581825] cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[9.5px] text-[#736E67] font-medium pt-0.5">
+                    <span>Top (18%)</span>
+                    <span className={currentTopPercent === 35 ? "text-[#581825] font-bold" : ""}>Higher (35%)</span>
+                    <span className={currentTopPercent === 50 ? "text-[#581825] font-bold" : ""}>Center (50%)</span>
+                    <span className={currentTopPercent === 65 ? "text-[#581825] font-bold" : ""}>Lower (65%)</span>
+                    <span>Bottom (82%)</span>
+                  </div>
+                  <p className="text-[10.5px] text-[#581825] pt-1.5 border-t border-[#EBE5DB] flex items-center gap-1.5 font-medium">
+                    <Sparkles className="w-3.5 h-3.5 text-[#C9A227] shrink-0" />
+                    <span><strong>Live Drag on Bill:</strong> Click &amp; drag the logo directly on the A4 sheet on the right to place it anywhere!</span>
+                  </p>
                 </div>
               </div>
             </div>
@@ -532,24 +653,67 @@ export default function AdminInvoiceSettingsPage() {
           {/* Interactive Scaled A4 Preview Frame */}
           <div className="bg-[#EEF0F3] p-3 sm:p-5 rounded-2xl border border-[#D1D5DB] shadow-lg overflow-hidden flex justify-center">
             
-            {/* A4 Sheet (Scaled preview) */}
-            <div className="bg-white rounded-lg p-5 border-2 border-[#111111] shadow-md relative overflow-hidden w-full max-w-[500px] min-h-[640px] flex flex-col justify-between text-[9px] text-[#111111]">
-              
-              {/* WATERMARK LAYER in Preview */}
+            {/* A4 Sheet (Scaled preview) with drag reference */}
+            <div
+              ref={previewSheetRef}
+              className="bg-white rounded-lg p-5 border-2 border-[#111111] shadow-md relative overflow-hidden w-full max-w-[500px] min-h-[640px] flex flex-col justify-between text-[9px] text-[#111111]"
+            >
+              {/* Interactive Horizontal Center Guideline while dragging */}
+              {isDraggingWatermark && (
+                <div
+                  className="absolute left-0 right-0 h-0 border-b border-dashed border-[#581825] z-30 pointer-events-none"
+                  style={{ top: `${currentTopPercent}%` }}
+                />
+              )}
+
+              {/* INTERACTIVE DRAGGABLE WATERMARK LAYER in Preview */}
               <div
-                className="absolute left-1/2 pointer-events-none select-none z-0 flex items-center justify-center transition-all"
+                onMouseDown={handleMouseDownWatermark}
+                onTouchStart={() => setIsDraggingWatermark(true)}
+                onTouchMove={handleTouchMoveWatermark}
+                onTouchEnd={() => setIsDraggingWatermark(false)}
+                className={`absolute left-1/2 select-none z-5 flex flex-col items-center justify-center transition-shadow group pointer-events-auto ${
+                  isDraggingWatermark ? "cursor-grabbing" : "cursor-grab"
+                }`}
                 style={{
-                  top: watermarkTopPercent,
+                  top: `${currentTopPercent}%`,
                   transform: "translate(-50%, -50%) rotate(0deg)",
                   width: `${watermarkWidth}%`,
-                  opacity: watermarkOpacity,
                 }}
+                title="Click and drag anywhere on this logo to reposition it on the bill"
               >
-                <img src={WATERMARK_CONFIG.dataUri} alt="" className="w-full h-auto block select-none" />
+                {/* Floating Drag Handle Badge */}
+                <div
+                  className={`absolute -top-7 px-2.5 py-1 rounded-full text-[9px] font-bold tracking-wide shadow-md flex items-center gap-1.5 transition-all select-none whitespace-nowrap z-30 pointer-events-auto ${
+                    isDraggingWatermark
+                      ? "bg-[#581825] text-white scale-105 opacity-100"
+                      : "bg-white text-[#581825] border border-[#581825]/40 opacity-90 group-hover:opacity-100 hover:opacity-100"
+                  }`}
+                >
+                  <Move className="w-3 h-3" />
+                  <span>Drag Watermark • {currentTopPercent}%</span>
+                </div>
+
+                {/* Watermark Logo Image with Hover/Drag Boundary Outline */}
+                <div
+                  className={`w-full p-1.5 rounded-lg transition-all ${
+                    isDraggingWatermark
+                      ? "ring-2 ring-dashed ring-[#581825] bg-[#581825]/5"
+                      : "group-hover:ring-1 group-hover:ring-dashed group-hover:ring-[#581825]/50"
+                  }`}
+                  style={{ opacity: watermarkOpacity }}
+                >
+                  <img
+                    src={WATERMARK_CONFIG.dataUri}
+                    alt="Watermark"
+                    className="w-full h-auto block select-none pointer-events-none"
+                    draggable={false}
+                  />
+                </div>
               </div>
 
-              {/* Top Details */}
-              <div className="relative z-10 space-y-2">
+              {/* Top Details (Display layer with pointer-events-none so watermark underneath can be dragged) */}
+              <div className="relative z-10 space-y-2 pointer-events-none select-none">
                 {/* Header */}
                 <div className="border border-[#111111] rounded-t p-2.5 bg-[#FAF9F6]/85 flex justify-between items-center">
                   <div>
@@ -634,7 +798,7 @@ export default function AdminInvoiceSettingsPage() {
               </div>
 
               {/* Bottom Signature Section */}
-              <div className="relative z-10 border-x border-b border-[#111111] rounded-b p-2 bg-white/90 flex justify-between items-end text-[7.5px] mt-4">
+              <div className="relative z-10 border-x border-b border-[#111111] rounded-b p-2 bg-white/90 flex justify-between items-end text-[7.5px] mt-4 pointer-events-none select-none">
                 <div className="text-[#6B7280]">
                   1. {config.declarationText.slice(0, 50)}...<br />
                   2. 1-Year Official Brand Warranty.

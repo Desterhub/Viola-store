@@ -42,10 +42,10 @@ export const WATERMARK_CONFIG: WatermarkConfig = {
   logoPngPath: "/assets/viola_logo.png",
   dataUri: VIOLA_WATERMARK_DATA_URI,
   base64Png: VIOLA_LOGO_PNG_BASE64,
-  opacity: 0.22, // 22% opacity - clearly shows the purple wing emblem & gray wordmark colors while keeping text sharp
-  widthPercent: 50, // 50% of page width
-  maxWidthPx: 520, // capped for clean presentation on desktop
-  minWidthPx: 220, // minimum size for mobile visibility
+  opacity: 0.32, // 32% opacity - clearly shows the purple wing emblem & gray wordmark colors while keeping text sharp
+  widthPercent: 54, // 54% of page width
+  maxWidthPx: 560, // capped for clean presentation on desktop
+  minWidthPx: 260, // minimum size for mobile visibility
   aspectRatio: 188 / 143, // exact logo aspect ratio (~1.3147)
   rotationDeg: 0, // 0° straight horizontal orientation (no tilt)
   enableRotation: false, // straight horizontal watermark as requested

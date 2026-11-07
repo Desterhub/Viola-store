@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Save, Building, CreditCard, Truck, Receipt } from "lucide-react";
+import { ArrowLeft, Save, Building, CreditCard, Truck, Receipt, ArrowRight, FileText, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 export default function AdminSettingsPage() {
@@ -52,6 +52,46 @@ export default function AdminSettingsPage() {
           <Save className="w-3.5 h-3.5" />
           <span>{saving ? "Saving..." : "Save Settings"}</span>
         </button>
+      </div>
+
+      {/* Featured: Bill & Invoice Customization Portal */}
+      <div className="bg-gradient-to-br from-[#581825]/5 via-[#581825]/10 to-[#C9A227]/10 rounded-2xl border border-[#581825]/25 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 shadow-xs">
+        <div className="space-y-1.5 max-w-xl">
+          <div className="flex items-center gap-2">
+            <span className="p-2 rounded-xl bg-[#581825] text-white">
+              <Receipt className="w-4 h-4" />
+            </span>
+            <h2 className="text-base font-semibold text-[#111111]">
+              Tax Invoice & Bill Customization
+            </h2>
+            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#581825] text-white">
+              A4 Print Studio
+            </span>
+          </div>
+          <p className="text-xs text-[#4B5563] leading-relaxed">
+            Customize the official A4 tax bill layout, manage the common digital signature & verified seal, calibrate the full-visibility VIOLA watermark (straight 0°), company CIN/PAN/GSTIN, and preview live on an interactive A4 canvas.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[#6B7280]">
+            <span className="inline-flex items-center gap-1 text-[#15803D]">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Full A4 Print Coverage (275mm)
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#15803D]">
+              <CheckCircle2 className="w-3.5 h-3.5" /> High-Visibility Watermark
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#15803D]">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Common Digital Signatures
+            </span>
+          </div>
+        </div>
+
+        <Link
+          href="/admin/settings/invoice"
+          className="h-11 px-6 bg-[#581825] hover:bg-[#43121c] text-white rounded-full text-xs font-medium inline-flex items-center gap-2 transition-all shrink-0 shadow-sm hover:shadow"
+        >
+          <FileText className="w-4 h-4" />
+          <span>Open Bill Customizer</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
       {/* 1. Store Details */}

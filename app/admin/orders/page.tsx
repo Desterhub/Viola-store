@@ -1,19 +1,23 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
+import Image from "next/image";
 import {
-  ArrowLeft,
   Download,
   Search,
-  MoreHorizontal,
-  ChevronLeft,
-  ChevronRight,
   X,
   Printer,
   Truck,
   CheckCircle2,
   Package,
+  MapPin,
+  Clock,
+  CreditCard,
+  User,
+  Box,
+  PackageCheck,
+  Check,
+  ShoppingBag,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
@@ -25,11 +29,16 @@ interface AdminOrder {
   orderNumber: string;
   customerName: string;
   customerEmail: string;
+  customerPhone: string;
   amount: number;
   date: string;
   status: "New" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
+  rawStatus: string;
   paymentMethod: string;
+  paymentStatus: string;
   shippingAddress: string;
+  rawAddress: any;
+  items: any[];
   trackingNumber?: string;
   courier?: string;
   rawOrder?: any;
@@ -53,22 +62,22 @@ export default function AdminOrdersPage() {
     try {
       let data: any[] | null = null;
 
-      // 1. Fetch through API endpoint (uses service-role client, bypasses client RLS issues)
+      // 1. Fetch through API endpoint (uses service-role client, bypasses client RLS)
       try {
-        const res = await fetch("/api/admin/orders");
+        const res = await fetch("/api/admin/orders", { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
           data = json.orders;
         }
       } catch {
-        // Fallback below
+        // Fallback
       }
 
       // 2. Direct client query fallback
       if (!data) {
         const fallback = await supabase
           .from("orders")
-          .select("*")
+          .select("*, order_items(*)")
           .order("placed_at", { ascending: false });
         data = fallback.data;
       }
@@ -79,12 +88,12 @@ export default function AdminOrdersPage() {
           const rawSt = (o.status || "").toLowerCase();
           if (rawSt === "delivered") st = "Delivered";
           else if (rawSt === "shipped" || rawSt === "out_for_delivery") st = "Shipped";
-          else if (rawSt === "processing") st = "Processing";
+          else if (rawSt === "processing" || rawSt === "packed") st = "Processing";
           else if (rawSt === "cancelled") st = "Cancelled";
 
           const addr = o.shipping_address as any;
           const addrLine = addr
-            ? `${addr.line1 || ""}, ${addr.city || ""} ${addr.pincode || ""}`
+            ? [addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")
             : "No address provided";
 
           return {
@@ -92,6 +101,7 @@ export default function AdminOrdersPage() {
             orderNumber: `#${o.order_number}`,
             customerName: addr?.name || o.email?.split("@")[0] || "Customer",
             customerEmail: o.email || "N/A",
+            customerPhone: addr?.phone || o.phone || "—",
             amount: Number(o.total || 0),
             date: o.placed_at
               ? new Date(o.placed_at).toLocaleDateString("en-IN", {
@@ -101,8 +111,12 @@ export default function AdminOrdersPage() {
                 })
               : "Today",
             status: st,
+            rawStatus: o.status || "new",
             paymentMethod: o.payment_method || "Razorpay",
+            paymentStatus: o.payment_status || "PAID",
             shippingAddress: addrLine,
+            rawAddress: addr || {},
+            items: o.order_items || [],
             trackingNumber: o.tracking_number,
             courier: o.courier,
             rawOrder: o,
@@ -134,7 +148,7 @@ export default function AdminOrdersPage() {
       case "Cancelled":
         return "bg-[#FEE2E2] text-[#B91C1C]";
       default:
-        return "bg-[#F9F7F3] text-[#736E67]";
+        return "bg-[#FAF6F0] text-[#736E67]";
     }
   };
 
@@ -162,44 +176,33 @@ export default function AdminOrdersPage() {
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
+
     setUpdating(true);
-
     try {
-      const dbStatus = newStatus.toLowerCase();
-
-      // 1. Update via server API
-      const patchRes = await fetch("/api/admin/orders", {
+      const res = await fetch("/api/admin/orders", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: selectedOrder.id,
-          status: dbStatus,
-          trackingNumber: trackingNumber.trim() || null,
-          courier: courier.trim() || null,
+          status: newStatus.toLowerCase(),
+          trackingNumber: trackingNumber.trim() || undefined,
+          courier: courier.trim() || undefined,
+          note: `Fulfillment status updated to ${newStatus} by Admin`,
         }),
       });
 
-      if (!patchRes.ok) {
-        // Fallback to direct client update
-        const { error } = await supabase
-          .from("orders")
-          .update({
-            status: dbStatus,
-            tracking_number: trackingNumber.trim() || null,
-            courier: courier.trim() || null,
-          })
-          .eq("id", selectedOrder.id);
-
-        if (error) throw error;
+      if (!res.ok) {
+        const json = await res.json();
+        throw new Error(json.error || "Failed to update order");
       }
 
-      // Update local state
       setOrders((prev) =>
         prev.map((o) =>
           o.id === selectedOrder.id
             ? {
                 ...o,
                 status: newStatus,
+                rawStatus: newStatus.toLowerCase(),
                 trackingNumber: trackingNumber.trim() || undefined,
                 courier: courier.trim() || undefined,
               }
@@ -253,7 +256,7 @@ export default function AdminOrdersPage() {
               document.body.removeChild(link);
               toast.success("Orders CSV exported");
             }}
-            className="h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#F9F7F3] inline-flex items-center gap-1.5 transition-colors"
+            className="h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -261,7 +264,7 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* Tabs matching Image 4 */}
+      {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-[#EBE5DB] overflow-x-auto no-scrollbar pb-1">
         {(["All", "New", "Processing", "Shipped", "Delivered"] as const).map((tab) => (
           <button
@@ -295,7 +298,7 @@ export default function AdminOrdersPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-[#F9F7F3] border-b border-[#EBE5DB] text-[#736E67]">
+              <tr className="bg-[#FAF6F0] border-b border-[#EBE5DB] text-[#736E67]">
                 <th className="py-3 px-4 font-medium">Order ID</th>
                 <th className="py-3 px-4 font-medium">Customer</th>
                 <th className="py-3 px-4 font-medium">Amount</th>
@@ -305,7 +308,7 @@ export default function AdminOrdersPage() {
                 <th className="py-3 px-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F9F7F3]">
+            <tbody className="divide-y divide-[#FAF6F0]">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-[#736E67]">
@@ -321,7 +324,7 @@ export default function AdminOrdersPage() {
                 </tr>
               ) : (
                 filteredOrders.map((o) => (
-                  <tr key={o.id} className="hover:bg-[#F9F7F3] transition-colors">
+                  <tr key={o.id} className="hover:bg-[#FAF6F0]/60 transition-colors">
                     <td className="py-3.5 px-4 font-semibold text-[#181614]">
                       {o.orderNumber}
                     </td>
@@ -333,9 +336,9 @@ export default function AdminOrdersPage() {
                       {formatINR(o.amount)}
                     </td>
                     <td className="py-3.5 px-4 text-[#736E67]">{o.date}</td>
-                    <td className="py-3.5 px-4 text-[#736E67]">{o.paymentMethod}</td>
+                    <td className="py-3.5 px-4 text-[#736E67] uppercase">{o.paymentMethod}</td>
                     <td className="py-3.5 px-4">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium ${getStatusBadge(o.status)}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium capitalize ${getStatusBadge(o.status)}`}>
                         {o.status}
                       </span>
                     </td>
@@ -347,7 +350,7 @@ export default function AdminOrdersPage() {
                           setTrackingNumber(o.trackingNumber || "");
                           setCourier(o.courier || "BlueDart Express");
                         }}
-                        className="px-3 py-1 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium"
+                        className="px-3.5 py-1 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium cursor-pointer transition-colors"
                       >
                         Manage
                       </button>
@@ -360,99 +363,196 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* Fulfillment Drawer / Modal */}
+      {/* COMPREHENSIVE ORDER MANAGEMENT MODAL */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-floating border border-[#EBE5DB]">
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="text-base font-semibold text-[#181614]">
-                  Manage Order {selectedOrder.orderNumber}
-                </h2>
-                <p className="text-xs text-[#736E67]">
-                  Customer: {selectedOrder.customerName} ({selectedOrder.customerEmail})
-                </p>
-              </div>
-              <button
-                onClick={() => setSelectedOrder(null)}
-                className="p-1 text-[#736E67] hover:text-[#181614] rounded-full hover:bg-[#F9F7F3]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleUpdateStatus} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-medium text-[#181614] mb-1">
-                  Update Fulfillment Status
-                </label>
-                <select
-                  value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value as AdminOrder["status"])}
-                  className="w-full h-10 px-3 bg-[#F9F7F3] border border-[#EBE5DB] rounded-xl text-[#181614] focus:outline-none focus:border-[#C9A227]"
-                >
-                  <option value="New">New (Ordered)</option>
-                  <option value="Processing">Processing (Packed)</option>
-                  <option value="Shipped">Shipped</option>
-                  <option value="Delivered">Delivered</option>
-                  <option value="Cancelled">Cancelled</option>
-                </select>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-[#FAF6F0] rounded-[24px] max-w-2xl w-full shadow-2xl border border-[#EAE2D5] overflow-hidden my-auto">
+            
+            {/* Modal Header in Burgundy Style */}
+            <div className="bg-[#581825] p-5 text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+                  <Package className="w-5 h-5 text-white stroke-[1.5]" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-serif font-medium text-lg text-white">
+                      Order {selectedOrder.orderNumber}
+                    </h2>
+                    <span className="bg-[#FDFBF7] text-[#581825] px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase">
+                      {selectedOrder.status}
+                    </span>
+                  </div>
+                  <p className="text-white/80 text-xs">
+                    Placed on {selectedOrder.date} • {formatINR(selectedOrder.amount)}
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <label className="block font-medium text-[#181614] mb-1">
-                  Courier Partner
-                </label>
-                <input
-                  type="text"
-                  value={courier}
-                  onChange={(e) => setCourier(e.target.value)}
-                  placeholder="e.g. BlueDart Express, Delhivery"
-                  className="w-full h-10 px-3 bg-[#F9F7F3] border border-[#EBE5DB] rounded-xl text-[#181614] focus:outline-none focus:border-[#C9A227]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-[#181614] mb-1">
-                  AWB Tracking Number
-                </label>
-                <input
-                  type="text"
-                  value={trackingNumber}
-                  onChange={(e) => setTrackingNumber(e.target.value)}
-                  placeholder="e.g. BLRD-9901423"
-                  className="w-full h-10 px-3 bg-[#F9F7F3] border border-[#EBE5DB] rounded-xl text-[#181614] focus:outline-none focus:border-[#C9A227]"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPreviewInvoiceOrder(selectedOrder.rawOrder || selectedOrder)}
-                  className="text-xs font-semibold text-[#181614] hover:underline inline-flex items-center gap-1.5 cursor-pointer bg-[#F9F7F3] px-3.5 py-1.5 rounded-full border border-[#EBE5DB]"
+                  className="h-8 px-3.5 bg-white text-[#581825] hover:bg-[#FDFBF7] rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Preview &amp; Print Bill</span>
+                  <Printer className="w-3.5 h-3.5 text-[#581825]" />
+                  <span>View Bill</span>
                 </button>
+                <button
+                  onClick={() => setSelectedOrder(null)}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOrder(null)}
-                    className="h-9 px-4 rounded-full border border-[#EBE5DB] text-[#736E67] hover:bg-[#F9F7F3]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={updating}
-                    className="h-9 px-5 rounded-full bg-[#181614] text-white hover:bg-black font-medium disabled:opacity-50"
-                  >
-                    {updating ? "Saving..." : "Update Status"}
-                  </button>
+            {/* Modal Scrollable Body */}
+            <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto text-xs">
+              
+              {/* Customer & Shipping Details */}
+              <div className="bg-[#FDFBF7] p-4 rounded-xl border border-[#EBE3D5] space-y-2">
+                <div className="flex items-center gap-2 font-serif font-semibold text-[#1C1614] text-xs uppercase tracking-wider border-b border-[#EBE3D5] pb-1.5">
+                  <User className="w-3.5 h-3.5 text-[#581825]" />
+                  <span>Customer &amp; Shipping Destination</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <div className="font-bold text-[#1C1614] text-sm">{selectedOrder.customerName}</div>
+                    <div className="text-[#82736C]">{selectedOrder.customerEmail}</div>
+                    <div className="text-[#82736C]">Phone: {selectedOrder.customerPhone}</div>
+                  </div>
+                  <div>
+                    <div className="font-medium text-[#1C1614]">Delivery Address:</div>
+                    <div className="text-[#4B5563] leading-relaxed">{selectedOrder.shippingAddress}</div>
+                  </div>
                 </div>
               </div>
-            </form>
+
+              {/* Items in Order */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2 font-serif font-semibold text-[#1C1614] text-xs uppercase tracking-wider">
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#581825]" />
+                  <span>Items Purchased ({selectedOrder.items.length})</span>
+                </div>
+
+                <div className="space-y-2">
+                  {selectedOrder.items.map((item: any, i: number) => (
+                    <div
+                      key={item.id || i}
+                      className="bg-[#FDFBF7] p-3 rounded-xl border border-[#EBE3D5] flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 bg-white rounded-lg border border-[#EBE3D5] shrink-0 p-1 flex items-center justify-center relative">
+                          {item.image_snapshot ? (
+                            <Image
+                              src={item.image_snapshot}
+                              alt={item.name_snapshot}
+                              fill
+                              className="object-contain p-1"
+                            />
+                          ) : (
+                            <Package className="w-5 h-5 text-[#8C7D73]" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-medium text-[#1C1614] truncate">{item.name_snapshot}</h4>
+                          <div className="text-[11px] text-[#82736C]">
+                            Qty: {item.qty} • Rate: {formatINR(item.unit_price)}
+                            {item.sku_snapshot ? ` • SKU: ${item.sku_snapshot}` : ""}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="font-semibold text-[#1C1614] shrink-0 font-serif">
+                        {formatINR(item.qty * item.unit_price)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Fulfillment Status & Courier Update Form */}
+              <form onSubmit={handleUpdateStatus} className="bg-[#FDFBF7] p-5 rounded-xl border border-[#EBE3D5] space-y-4">
+                <div className="flex items-center gap-2 font-serif font-semibold text-[#1C1614] text-xs uppercase tracking-wider border-b border-[#EBE3D5] pb-2">
+                  <Truck className="w-3.5 h-3.5 text-[#581825]" />
+                  <span>Manage Fulfillment &amp; Tracking</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-medium text-[#1C1614] mb-1">
+                      Order Stage
+                    </label>
+                    <select
+                      value={newStatus}
+                      onChange={(e) => setNewStatus(e.target.value as AdminOrder["status"])}
+                      className="w-full h-9 px-2.5 bg-white border border-[#EBE3D5] rounded-lg text-[#1C1614] focus:outline-none focus:border-[#581825]"
+                    >
+                      <option value="New">1. New (Ordered)</option>
+                      <option value="Processing">2. Processing (Packed)</option>
+                      <option value="Shipped">3. Shipped</option>
+                      <option value="Delivered">4. Delivered</option>
+                      <option value="Cancelled">5. Cancelled</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-[#1C1614] mb-1">
+                      Courier Partner
+                    </label>
+                    <input
+                      type="text"
+                      value={courier}
+                      onChange={(e) => setCourier(e.target.value)}
+                      placeholder="e.g. BlueDart Express"
+                      className="w-full h-9 px-2.5 bg-white border border-[#EBE3D5] rounded-lg text-[#1C1614] focus:outline-none focus:border-[#581825]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-[#1C1614] mb-1">
+                      AWB / Tracking Number
+                    </label>
+                    <input
+                      type="text"
+                      value={trackingNumber}
+                      onChange={(e) => setTrackingNumber(e.target.value)}
+                      placeholder="e.g. BLRD-9901423"
+                      className="w-full h-9 px-2.5 bg-white border border-[#EBE3D5] rounded-lg text-[#1C1614] focus:outline-none focus:border-[#581825]"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-between border-t border-[#EBE3D5]">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewInvoiceOrder(selectedOrder.rawOrder || selectedOrder)}
+                    className="text-xs text-[#581825] font-semibold hover:underline inline-flex items-center gap-1.5"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Open Full Tax Invoice</span>
+                  </button>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(null)}
+                      className="h-9 px-4 rounded-full border border-[#EBE3D5] text-[#736E67] hover:bg-white"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={updating}
+                      className="h-9 px-5 rounded-full bg-[#581825] text-white hover:bg-[#46121C] font-semibold shadow-xs disabled:opacity-50 cursor-pointer"
+                    >
+                      {updating ? "Saving..." : "Save & Update Order"}
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+            </div>
           </div>
         </div>
       )}

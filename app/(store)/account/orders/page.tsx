@@ -7,17 +7,19 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
-  Headphones,
   Check,
   ShoppingBag,
   Package,
   Award,
+  Truck,
+  MapPin,
+  PackageCheck,
+  Box,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
 import { CertificateModal } from "@/components/account/CertificateModal";
 import { InvoicePreviewModal } from "@/components/invoice/InvoicePreviewModal";
-import { toast } from "sonner";
 
 interface OrderItem {
   id: string;
@@ -46,8 +48,6 @@ export default function MyOrdersPage() {
   const [userName, setUserName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
-  const [supportModalOrder, setSupportModalOrder] = useState<string | null>(null);
-  const [supportMessage, setSupportMessage] = useState("");
   const [certificateOrder, setCertificateOrder] = useState<RealOrder | null>(null);
   const [previewInvoiceOrder, setPreviewInvoiceOrder] = useState<RealOrder | null>(null);
   const supabase = createClient();
@@ -70,12 +70,13 @@ export default function MyOrdersPage() {
           setUserName(user.email.split("@")[0]);
         }
 
-        // 1. Fetch through API endpoint for robust auth linking and server-side data access
+        // 1. Fetch through API endpoint for robust auth linking and live server-side data
         const res = await fetch("/api/account/orders");
         if (res.ok) {
           const json = await res.json();
           if (json.orders && json.orders.length > 0) {
             setOrders(json.orders);
+            // Default first order expanded to match approved Reference Screen
             setExpandedOrderId(json.orders[0].id);
             return;
           }
@@ -102,71 +103,79 @@ export default function MyOrdersPage() {
     loadOrders();
   }, [supabase]);
 
-  const getStatusClass = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "delivered":
-        return "bg-[#DCFCE7] text-[#15803D]";
-      case "shipped":
-      case "out_for_delivery":
-        return "bg-[#DBEAFE] text-[#1D4ED8]";
-      case "processing":
-        return "bg-[#FEF3C7] text-[#92400E]";
-      case "new":
-        return "bg-[#DBEAFE] text-[#1D4ED8]";
-      case "cancelled":
-        return "bg-[#FEE2E2] text-[#B91C1C]";
-      default:
-        return "bg-[#F9F7F3] text-[#736E67]";
-    }
-  };
-
-  const getStepProgress = (status: string) => {
-    const s = status.toLowerCase();
-    return [
-      { label: "Ordered", completed: true },
-      { label: "Packed", completed: ["processing", "shipped", "out_for_delivery", "delivered"].includes(s) },
-      { label: "Shipped", completed: ["shipped", "out_for_delivery", "delivered"].includes(s) },
-      { label: "Out for Delivery", completed: ["out_for_delivery", "delivered"].includes(s) },
-      { label: "Delivered", completed: s === "delivered" },
-    ];
-  };
-
   const toggleExpand = (id: string) => {
     setExpandedOrderId(expandedOrderId === id ? null : id);
   };
 
-  const handleDownloadInvoice = (order: RealOrder) => {
-    setPreviewInvoiceOrder(order);
+  /**
+   * 5-Stage Delivery Progression mapping
+   * 1. Ordered
+   * 2. Packed
+   * 3. Shipped
+   * 4. Out for Delivery
+   * 5. Delivered
+   */
+  const getDeliveryStages = (status: string) => {
+    const s = (status || "").toLowerCase();
+
+    // Map internal statuses to 0-4 stage index
+    let currentStageIndex = 0;
+    if (s === "processing" || s === "packed") currentStageIndex = 1;
+    else if (s === "shipped") currentStageIndex = 2;
+    else if (s === "out_for_delivery") currentStageIndex = 3;
+    else if (s === "delivered") currentStageIndex = 4;
+
+    const stages = [
+      { id: 1, label: "Ordered", icon: Box },
+      { id: 2, label: "Packed", icon: Package },
+      { id: 3, label: "Shipped", icon: Truck },
+      { id: 4, label: "Out for Delivery", icon: MapPin },
+      { id: 5, label: "Delivered", icon: PackageCheck },
+    ];
+
+    return {
+      currentStageIndex,
+      stages: stages.map((stage, idx) => ({
+        ...stage,
+        isCompleted: idx < currentStageIndex,
+        isCurrent: idx === currentStageIndex,
+      })),
+    };
   };
 
   if (loading) {
-    return <div className="p-8 text-xs text-[#736E67]">Loading orders...</div>;
+    return (
+      <div className="p-12 text-center text-xs text-[#82736C]">
+        Loading your orders...
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
+      {/* Title */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-medium text-[#181614]">
+        <h1 className="text-2xl sm:text-3xl font-serif text-[#1C1614] tracking-tight">
           My Orders
         </h1>
-        <p className="text-xs sm:text-sm text-[#736E67] mt-1">
-          {userName ? `Hello, ${userName}` : "Welcome to your audio collection."}
+        <p className="text-xs sm:text-sm text-[#82736C] mt-1">
+          {userName ? `Hello, ${userName}` : "Your high-fidelity audio collection orders."}
         </p>
       </div>
 
       {orders.length === 0 ? (
-        <div className="bg-[#F9F7F3] rounded-3xl p-10 text-center border border-[#EBE5DB] max-w-lg mx-auto space-y-3">
-          <div className="w-12 h-12 rounded-full bg-white border border-[#EBE5DB] flex items-center justify-center mx-auto text-[#736E67]">
-            <ShoppingBag className="w-5 h-5" />
+        <div className="bg-[#FAF6F0] rounded-[20px] p-10 text-center border border-[#EBE3D5] max-w-lg mx-auto space-y-3 shadow-xs">
+          <div className="w-12 h-12 rounded-full bg-white border border-[#EBE3D5] flex items-center justify-center mx-auto text-[#82736C]">
+            <ShoppingBag className="w-5 h-5 text-[#581825]" />
           </div>
-          <h3 className="text-base font-medium text-[#181614]">No orders placed yet</h3>
-          <p className="text-xs text-[#736E67] leading-relaxed">
+          <h3 className="text-base font-serif font-medium text-[#1C1614]">No orders placed yet</h3>
+          <p className="text-xs text-[#82736C] leading-relaxed">
             Your high-fidelity purchases and order tracking history will be recorded here.
           </p>
           <div className="pt-2">
             <Link
               href="/shop"
-              className="h-9 px-5 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5"
+              className="h-10 px-6 bg-[#581825] text-white hover:bg-[#46121C] rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all shadow-sm"
             >
               <span>Explore Audio Gear</span>
               <span className="text-sm">→</span>
@@ -174,149 +183,254 @@ export default function MyOrdersPage() {
           </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {orders.map((order) => {
             const isExpanded = expandedOrderId === order.id;
-            const steps = getStepProgress(order.status);
+            const { currentStageIndex, stages } = getDeliveryStages(order.status);
             const placedDate = new Date(order.placed_at).toLocaleDateString("en-IN", {
               day: "numeric",
               month: "short",
               year: "numeric",
             });
 
+            // Progress bar width percentage
+            const progressPercent = (currentStageIndex / (stages.length - 1)) * 100;
+
             return (
               <div
                 key={order.id}
-                className="bg-[#F9F7F3] rounded-3xl p-5 sm:p-6 border border-[#EBE5DB] transition-all"
+                className="bg-[#FAF6F0] rounded-[20px] border border-[#EAE2D5] overflow-hidden shadow-[0_4px_20px_-2px_rgba(45,24,16,0.06)] transition-all duration-200"
               >
-                {/* Accordion Header */}
+                {/* 2. ORDER HEADER (Deep Burgundy & Wine Red with Wave Detailing) */}
                 <div
                   onClick={() => toggleExpand(order.id)}
-                  className="cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="bg-[#581825] p-5 sm:p-6 text-white cursor-pointer relative overflow-hidden select-none"
                 >
-                  <div className="flex items-center gap-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-[#181614]">
-                          #{order.order_number}
-                        </span>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium capitalize ${getStatusClass(
-                            order.status
-                          )}`}
-                        >
-                          {order.status.replace("_", " ")}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#736E67] mt-0.5">
-                        Placed on {placedDate}
-                      </p>
-                    </div>
-                  </div>
+                  {/* Subtle Decorative Wave Background Detailing */}
+                  <svg
+                    className="absolute right-0 top-0 bottom-0 h-full w-auto opacity-20 pointer-events-none"
+                    viewBox="0 0 500 120"
+                    fill="none"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M0,70 Q125,10 250,70 T500,70"
+                      stroke="#E6C875"
+                      strokeWidth="1.25"
+                      fill="none"
+                    />
+                    <path
+                      d="M0,90 Q125,35 250,90 T500,90"
+                      stroke="#FFFFFF"
+                      strokeWidth="0.8"
+                      fill="none"
+                    />
+                    <path
+                      d="M0,110 Q125,60 250,110 T500,110"
+                      stroke="#E6C875"
+                      strokeWidth="0.5"
+                      fill="none"
+                    />
+                  </svg>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-4">
-                    <span className="text-sm font-semibold text-[#181614]">
-                      {formatINR(order.total)}
-                    </span>
-                    <button
-                      className="p-1 rounded-full text-[#736E67] hover:bg-white"
-                      aria-label="Toggle details"
-                    >
-                      {isExpanded ? (
-                        <ChevronUp className="w-5 h-5" />
-                      ) : (
-                        <ChevronDown className="w-5 h-5" />
-                      )}
-                    </button>
+                  <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    {/* Left: Package Icon + Order Number + Status Badge + Placed Date */}
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl border border-white/20 bg-white/10 flex items-center justify-center text-white shrink-0 shadow-inner">
+                        <Package className="w-5 h-5 stroke-[1.5]" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-serif font-medium text-lg sm:text-xl text-white tracking-wide">
+                            Order #{order.order_number}
+                          </span>
+                          <span className="bg-[#FDFBF7] text-[#581825] px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wider uppercase shadow-xs">
+                            {order.status?.replace("_", " ") || "New"}
+                          </span>
+                        </div>
+                        <p className="text-white/80 text-xs mt-0.5 font-normal tracking-wide">
+                          Placed on {placedDate}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Right: Total Amount in INR + Expand/Collapse Chevron */}
+                    <div className="flex items-center justify-between sm:justify-end gap-3 self-end sm:self-center">
+                      <span className="text-lg sm:text-xl font-medium text-white tracking-wide font-serif">
+                        {formatINR(order.total)}
+                      </span>
+                      <button
+                        type="button"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+                        aria-label="Toggle order details"
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="w-5 h-5" strokeWidth={2} />
+                        ) : (
+                          <ChevronDown className="w-5 h-5" strokeWidth={2} />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Expanded Details */}
+                {/* EXPANDED CONTENT (Soft Ivory Body) */}
                 {isExpanded && (
-                  <div className="mt-6 pt-6 border-t border-[#EBE5DB] space-y-6">
-                    {/* Stepper Progress */}
+                  <div className="p-6 sm:p-8 space-y-7 animate-in fade-in duration-200">
+                    
+                    {/* 3. DELIVERY PROGRESSION */}
                     <div>
-                      <p className="text-xs font-medium text-[#736E67] uppercase tracking-wider mb-4">
-                        Delivery Progression
-                      </p>
-                      <div className="grid grid-cols-5 gap-2 text-center text-xs">
-                        {steps.map((st, i) => (
-                          <div key={st.label} className="flex flex-col items-center">
-                            <div
-                              className={`w-7 h-7 rounded-full flex items-center justify-center mb-1.5 text-xs font-semibold ${
-                                st.completed
-                                  ? "bg-[#15803D] text-white"
-                                  : "bg-[#EBE5DB] text-[#736E67]"
-                              }`}
-                            >
-                              {st.completed ? <Check className="w-4 h-4" /> : i + 1}
-                            </div>
-                            <span className="text-[11px] font-medium text-[#181614] leading-tight">
-                              {st.label}
-                            </span>
-                          </div>
-                        ))}
+                      <div className="flex items-center gap-2 mb-5">
+                        <Truck className="w-4 h-4 text-[#581825]" strokeWidth={1.5} />
+                        <h3 className="font-serif text-sm font-semibold text-[#1C1614] tracking-wide">
+                          Delivery Progression
+                        </h3>
+                      </div>
+
+                      {/* 5-Stage Stepper Component */}
+                      <div className="relative px-2 sm:px-6">
+                        {/* Background Base Line */}
+                        <div className="absolute top-5 left-8 right-8 h-[2px] bg-[#E2D8CA] -z-0" />
+                        
+                        {/* Active Progress Line */}
+                        <div
+                          className="absolute top-5 left-8 h-[2px] bg-[#581825] -z-0 transition-all duration-300"
+                          style={{
+                            width: `calc(${progressPercent}% * (100% - 4rem) / 100)`,
+                          }}
+                        />
+
+                        {/* 5 Stage Nodes */}
+                        <div className="relative flex justify-between items-start z-10">
+                          {stages.map((stage) => {
+                            const IconComponent = stage.icon;
+                            const isDone = stage.isCompleted;
+                            const isCurrent = stage.isCurrent;
+
+                            return (
+                              <div
+                                key={stage.id}
+                                className="flex flex-col items-center flex-1"
+                              >
+                                {/* Circle Node */}
+                                <div
+                                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                                    isDone
+                                      ? "bg-[#581825] text-white shadow-xs"
+                                      : isCurrent
+                                      ? "bg-[#581825] text-white ring-4 ring-[#581825]/20 shadow-xs"
+                                      : "bg-[#F0EAE1] text-[#8C7D73] border border-[#E2D8CA]"
+                                  }`}
+                                >
+                                  {isDone ? (
+                                    <Check className="w-4 h-4 stroke-[2.5]" />
+                                  ) : isCurrent ? (
+                                    <IconComponent className="w-4 h-4 stroke-[2]" />
+                                  ) : (
+                                    <IconComponent className="w-4 h-4 stroke-[1.5]" />
+                                  )}
+                                </div>
+
+                                {/* Stage Label */}
+                                <span
+                                  className={`text-xs mt-2 text-center tracking-tight leading-tight ${
+                                    isDone || isCurrent
+                                      ? "font-semibold text-[#1C1614]"
+                                      : "font-normal text-[#8C7D73]"
+                                  }`}
+                                >
+                                  {stage.label}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Order Items */}
+                    {/* 4. ITEMS PURCHASED */}
                     <div>
-                      <p className="text-xs font-medium text-[#736E67] uppercase tracking-wider mb-3">
-                        Items Purchased
-                      </p>
+                      <div className="flex items-center gap-2 mb-3.5">
+                        <ShoppingBag className="w-4 h-4 text-[#581825]" strokeWidth={1.5} />
+                        <h3 className="font-serif text-sm font-semibold text-[#1C1614] tracking-wide">
+                          Items Purchased
+                        </h3>
+                      </div>
+
+                      {/* Stacked Product Cards */}
                       <div className="space-y-3">
                         {order.order_items?.map((item) => (
                           <div
                             key={item.id}
-                            className="flex items-center justify-between p-3.5 bg-white rounded-2xl border border-[#EBE5DB]"
+                            className="bg-[#FDFBF7] border border-[#EBE3D5] rounded-xl p-4 sm:p-5 flex items-center justify-between gap-4 transition-all hover:border-[#D8CEBF]"
                           >
-                            <div className="flex items-center gap-3">
-                              <div className="w-12 h-12 relative rounded-xl overflow-hidden bg-[#F9F7F3] shrink-0 border border-[#EBE5DB]">
+                            <div className="flex items-center gap-4 min-w-0">
+                              {/* Product Thumbnail (Aspect Ratio Preserved, Never Stretched) */}
+                              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-xl overflow-hidden shrink-0 border border-[#EBE3D5] p-2 flex items-center justify-center relative">
                                 {item.image_snapshot ? (
                                   <Image
                                     src={item.image_snapshot}
                                     alt={item.name_snapshot}
                                     fill
                                     className="object-contain p-1"
+                                    sizes="80px"
                                   />
                                 ) : (
-                                  <Package className="w-6 h-6 text-[#9CA3AF] m-auto" />
+                                  <Package className="w-7 h-7 text-[#8C7D73]" />
                                 )}
                               </div>
-                              <div>
-                                <h4 className="text-xs font-medium text-[#181614]">
+
+                              {/* Product Details */}
+                              <div className="min-w-0">
+                                <h4 className="text-sm sm:text-base font-serif font-medium text-[#1C1614] leading-snug line-clamp-1">
                                   {item.name_snapshot}
                                 </h4>
-                                <p className="text-[11px] text-[#736E67]">
-                                  Qty: {item.qty}
-                                </p>
+                                <div className="text-xs text-[#82736C] mt-1 space-x-2">
+                                  <span>Qty: {item.qty}</span>
+                                  {item.variant_label && (
+                                    <>
+                                      <span>•</span>
+                                      <span>Variant: {item.variant_label}</span>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                            <span className="text-xs font-semibold text-[#181614]">
-                              {formatINR(item.unit_price * item.qty)}
-                            </span>
+
+                            {/* Item Total Price */}
+                            <div className="text-right shrink-0">
+                              <span className="text-sm sm:text-base font-semibold text-[#1C1614] font-serif">
+                                {formatINR(item.unit_price * item.qty)}
+                              </span>
+                            </div>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    {/* Action buttons */}
-                    <div className="pt-2 flex flex-wrap gap-3 justify-end">
+                    {/* 5. ORDER ACTIONS */}
+                    <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
+                      {/* Secondary Action: Certificate & Calibration (Burgundy Outline Pill) */}
                       <button
+                        type="button"
                         onClick={() => setCertificateOrder(order)}
-                        className="h-9 px-4 bg-white border border-[#C9A227] text-[#181614] hover:bg-[#FDFBF7] rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-xs"
+                        className="h-10 px-5 rounded-full border border-[#581825] text-[#581825] bg-transparent hover:bg-[#581825]/5 text-xs font-semibold inline-flex items-center gap-2 transition-all cursor-pointer"
                       >
-                        <Award className="w-3.5 h-3.5 text-[#C9A227]" />
-                        <span>Certificate & Calibration</span>
+                        <Award className="w-4 h-4 text-[#581825] stroke-[1.5]" />
+                        <span>Certificate &amp; Calibration</span>
                       </button>
+
+                      {/* Primary Action: View & Print Bill (Solid Burgundy Pill) */}
                       <button
-                        onClick={() => handleDownloadInvoice(order)}
-                        className="h-9 px-4 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        type="button"
+                        onClick={() => setPreviewInvoiceOrder(order)}
+                        className="h-10 px-6 rounded-full bg-[#581825] text-white hover:bg-[#46121C] text-xs font-semibold inline-flex items-center gap-2 transition-all shadow-sm cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="w-4 h-4 text-white stroke-[1.5]" />
                         <span>View &amp; Print Bill</span>
                       </button>
                     </div>
+
                   </div>
                 )}
               </div>
@@ -325,7 +439,7 @@ export default function MyOrdersPage() {
         </div>
       )}
 
-      {/* Feature 5: Digital Certificate of Authenticity & Calibration Guide Modal */}
+      {/* Digital Certificate of Authenticity & Calibration Guide Modal */}
       {certificateOrder && (
         <CertificateModal
           order={certificateOrder}

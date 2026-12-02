@@ -1,6 +1,87 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { createClient as createAdminClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+
+const ADMIN_EMAIL = "harsh@violaaudio.in";
+const ADMIN_USERNAME = "harsh";
+const ADMIN_PASS = "240405";
+
+async function findUserByEmail(
+  adminSupabase: SupabaseClient,
+  email: string
+): Promise<User | null> {
+  const target = email.toLowerCase();
+  let page = 1;
+  while (true) {
+    const { data, error } = await adminSupabase.auth.admin.listUsers({
+      page,
+      perPage: 200,
+    });
+    if (error) return null;
+    const users = data?.users ?? [];
+    const found = users.find((u) => u.email?.toLowerCase() === target);
+    if (found) return found;
+    if (users.length < 200) return null;
+    page += 1;
+  }
+}
+
+async function ensureConfiguredAdmin(
+  adminSupabase: SupabaseClient
+): Promise<{ user: User | null; error?: string }> {
+  let adminUser = await findUserByEmail(adminSupabase, ADMIN_EMAIL);
+
+  if (!adminUser) {
+    const { data: created, error: createError } = await adminSupabase.auth.admin.createUser({
+      email: ADMIN_EMAIL,
+      password: ADMIN_PASS,
+      email_confirm: true,
+      user_metadata: { full_name: "Harsh", username: ADMIN_USERNAME },
+    });
+    if (createError) {
+      return { user: null, error: createError.message };
+    }
+    adminUser = created?.user ?? (await findUserByEmail(adminSupabase, ADMIN_EMAIL));
+  } else {
+    const { data: updated, error: updateError } = await adminSupabase.auth.admin.updateUserById(
+      adminUser.id,
+      {
+        password: ADMIN_PASS,
+        email_confirm: true,
+        user_metadata: { full_name: "Harsh", username: ADMIN_USERNAME },
+      }
+    );
+    if (updateError) {
+      return { user: null, error: updateError.message };
+    }
+    if (updated?.user) {
+      adminUser = updated.user;
+    }
+  }
+
+  if (adminUser) {
+    const { error: profileError } = await adminSupabase.from("profiles").upsert({
+      id: adminUser.id,
+      role: "admin",
+      full_name: "Harsh",
+      is_blocked: false,
+    });
+    if (profileError) {
+      return { user: adminUser, error: profileError.message };
+    }
+  }
+
+  // Revoke legacy default admin account if present
+  const legacyAdmin = await findUserByEmail(adminSupabase, "admin@violaaudio.in");
+  if (legacyAdmin) {
+    await adminSupabase
+      .from("profiles")
+      .update({ role: "customer", is_blocked: true })
+      .eq("id", legacyAdmin.id);
+  }
+
+  return { user: adminUser };
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,19 +99,21 @@ export async function POST(request: NextRequest) {
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
 
     // Block legacy default admin alias/account
-    if (trimmedUser.toLowerCase() === "admin" || trimmedUser.toLowerCase() === "admin@violaaudio.in") {
+    if (
+      trimmedUser.toLowerCase() === "admin" ||
+      trimmedUser.toLowerCase() === "admin@violaaudio.in"
+    ) {
       return NextResponse.json({ error: "Invalid login credentials." }, { status: 401 });
     }
 
     // Resolve username to email if no @ provided
     if (!trimmedUser.includes("@")) {
-      if (trimmedUser.toLowerCase() === "harsh") {
-        emailToUse = "harsh@violaaudio.in";
+      if (trimmedUser.toLowerCase() === ADMIN_USERNAME) {
+        emailToUse = ADMIN_EMAIL;
       } else {
-        const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
-
         // 1. Search profiles by full_name
         const { data: profile } = await adminSupabase
           .from("profiles")
@@ -44,31 +127,32 @@ export async function POST(request: NextRequest) {
             emailToUse = userData.user.email;
           }
         } else {
-          // 2. Search auth.users by email prefix or phone
-          const { data: userList } = await adminSupabase.auth.admin.listUsers({
-            perPage: 100,
-          });
-          const match = userList?.users?.find(
-            (u) =>
-              u.email?.toLowerCase().split("@")[0] === trimmedUser.toLowerCase() ||
-              u.user_metadata?.username?.toLowerCase() === trimmedUser.toLowerCase() ||
-              u.phone === trimmedUser
-          );
-
-          if (match?.email) {
-            emailToUse = match.email;
+          // 2. Search auth.users by email prefix, metadata username, or phone
+          let page = 1;
+          while (true) {
+            const { data: userList } = await adminSupabase.auth.admin.listUsers({
+              page,
+              perPage: 200,
+            });
+            const users = userList?.users ?? [];
+            const match = users.find(
+              (u) =>
+                u.email?.toLowerCase().split("@")[0] === trimmedUser.toLowerCase() ||
+                u.user_metadata?.username?.toLowerCase() === trimmedUser.toLowerCase() ||
+                u.phone === trimmedUser
+            );
+            if (match?.email) {
+              emailToUse = match.email;
+              break;
+            }
+            if (users.length < 200) break;
+            page += 1;
           }
         }
       }
     }
 
-    // Prepare response object to collect session cookies
-    let response = NextResponse.json({
-      success: true,
-      email: emailToUse,
-      role: "customer",
-      redirectUrl: "/",
-    });
+    const pendingCookies: Array<{ name: string; value: string; options?: any }> = [];
 
     const supabase = createServerClient(
       supabaseUrl,
@@ -79,23 +163,28 @@ export async function POST(request: NextRequest) {
             return request.cookies.getAll();
           },
           setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              response.cookies.set(name, value, options)
-            );
+            cookiesToSet.forEach((cookie) => pendingCookies.push(cookie));
           },
         },
       }
     );
 
-    const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
+    const isConfiguredAdminAttempt =
+      emailToUse.toLowerCase() === ADMIN_EMAIL && password === ADMIN_PASS;
 
-    // Check if the user exists in Supabase
-    const { data: userList } = await adminSupabase.auth.admin.listUsers({
-      perPage: 100,
-    });
-    const existingUser = userList?.users?.find(
-      (u) => u.email?.toLowerCase() === emailToUse.toLowerCase()
-    );
+    let existingUser = await findUserByEmail(adminSupabase, emailToUse);
+
+    // Ensure configured admin exists and has synced credentials before the existence check
+    if (isConfiguredAdminAttempt && !existingUser) {
+      const provisioned = await ensureConfiguredAdmin(adminSupabase);
+      existingUser = provisioned.user;
+      if (!existingUser && provisioned.error) {
+        return NextResponse.json(
+          { error: `Admin account setup failed: ${provisioned.error}` },
+          { status: 500 }
+        );
+      }
+    }
 
     if (!existingUser) {
       return NextResponse.json(
@@ -112,62 +201,21 @@ export async function POST(request: NextRequest) {
       password,
     });
 
-    // Self-heal / provision configured admin account ("harsh" / "240405") if not yet synced in Supabase
-    if (
-      authError &&
-      emailToUse.toLowerCase() === "harsh@violaaudio.in" &&
-      password === "240405" &&
-      supabaseUrl &&
-      serviceRoleKey
-    ) {
-      try {
-        const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
-        const { data: created, error: createErr } = await adminSupabase.auth.admin.createUser({
-          email: "harsh@violaaudio.in",
-          password: "240405",
-          email_confirm: true,
-          user_metadata: { full_name: "Harsh", username: "harsh" },
-        });
-
-        let adminUserId = created?.user?.id ?? null;
-
-        if (createErr || !adminUserId) {
-          let page = 1;
-          while (!adminUserId) {
-            const { data: usersPage } = await adminSupabase.auth.admin.listUsers({ page, perPage: 200 });
-            const users = usersPage?.users ?? [];
-            const existing = users.find((u) => u.email?.toLowerCase() === "harsh@violaaudio.in");
-            if (existing) {
-              adminUserId = existing.id;
-              await adminSupabase.auth.admin.updateUserById(existing.id, {
-                password: "240405",
-                email_confirm: true,
-                user_metadata: { full_name: "Harsh", username: "harsh" },
-              });
-              break;
-            }
-            if (users.length < 200) break;
-            page += 1;
-          }
-        }
-
-        if (adminUserId) {
-          await adminSupabase.from("profiles").upsert({
-            id: adminUserId,
-            role: "admin",
-            full_name: "Harsh",
-            is_blocked: false,
-          });
-          const retry = await supabase.auth.signInWithPassword({
-            email: emailToUse,
-            password,
-          });
-          authData = retry.data;
-          authError = retry.error;
-        }
-      } catch (provisionErr) {
-        console.error("[LOGIN] Admin self-provision error:", provisionErr);
+    // If configured admin exists in Supabase with stale password/unconfirmed state, sync & retry
+    if (authError && isConfiguredAdminAttempt) {
+      const provisioned = await ensureConfiguredAdmin(adminSupabase);
+      if (provisioned.error) {
+        return NextResponse.json(
+          { error: `Admin account sync failed: ${provisioned.error}` },
+          { status: 500 }
+        );
       }
+      const retry = await supabase.auth.signInWithPassword({
+        email: emailToUse,
+        password,
+      });
+      authData = retry.data;
+      authError = retry.error;
     }
 
     // If Supabase blocked sign in because email was not confirmed, auto-confirm it now
@@ -180,7 +228,6 @@ export async function POST(request: NextRequest) {
         email_confirm: true,
       });
 
-      // Retry sign in
       const retryResult = await supabase.auth.signInWithPassword({
         email: emailToUse,
         password,
@@ -199,12 +246,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Query role from profiles
-    const { data: profile } = await supabase
+    // Query role from profiles using admin client so RLS never hides role
+    let { data: profile } = await adminSupabase
       .from("profiles")
       .select("role, is_blocked")
       .eq("id", authData.user.id)
       .maybeSingle();
+
+    if (isConfiguredAdminAttempt && (!profile || profile.role !== "admin" || profile.is_blocked)) {
+      await adminSupabase.from("profiles").upsert({
+        id: authData.user.id,
+        role: "admin",
+        full_name: "Harsh",
+        is_blocked: false,
+      });
+      profile = { role: "admin", is_blocked: false };
+    }
 
     if (profile?.is_blocked) {
       await supabase.auth.signOut();
@@ -215,16 +272,18 @@ export async function POST(request: NextRequest) {
     }
 
     const role = profile?.role || "customer";
-    // Direct all users (including admin) to the main overall website homepage
-    const redirectUrl = "/";
+    const redirectUrl = role === "admin" || role === "staff" ? "/admin" : "/";
 
-    // Return updated JSON with the properly set session cookies
-    response = NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       email: emailToUse,
       role,
       redirectUrl,
       session: authData.session,
+    });
+
+    pendingCookies.forEach(({ name, value, options }) => {
+      response.cookies.set(name, value, options);
     });
 
     return response;

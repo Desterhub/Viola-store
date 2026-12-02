@@ -68,9 +68,12 @@ function LoginForm() {
       toast.success("Welcome back to VIOLA");
 
       // Target redirect based on role
-      let destination = data.redirectUrl || "/";
-      if (data.role !== "admin" && data.role !== "staff" && nextParam && !nextParam.includes("/login")) {
-        destination = nextParam;
+      const isAdmin = data.role === "admin" || data.role === "staff";
+      let destination = isAdmin ? "/admin" : data.redirectUrl || "/";
+      if (nextParam && !nextParam.includes("/login")) {
+        if (isAdmin || !nextParam.startsWith("/admin")) {
+          destination = nextParam;
+        }
       }
 
       router.push(destination);

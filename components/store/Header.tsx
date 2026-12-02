@@ -83,7 +83,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5E7EB]">
+      <header className="sticky top-0 z-40 w-full bg-white/88 backdrop-blur-md border-b border-[#E5E7EB]">
         <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Uniform Sidebar Menu Button (Desktop & Mobile) */}
           <div className="flex items-center shrink-0">

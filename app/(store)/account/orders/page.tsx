@@ -55,20 +55,40 @@ export default function MyOrdersPage() {
   useEffect(() => {
     async function loadOrders() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        let currentUserId: string | null = null;
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            currentUserId = user.id;
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("full_name")
+              .eq("id", user.id)
+              .maybeSingle();
 
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        if (profile?.full_name) {
-          setUserName(profile.full_name.split(" ")[0]);
-        } else if (user.email) {
-          setUserName(user.email.split("@")[0]);
+            if (profile?.full_name) {
+              setUserName(profile.full_name.split(" ")[0]);
+            } else if (user.email) {
+              setUserName(user.email.split("@")[0]);
+            }
+          }
+        } catch {
+          // Check fallback session below
         }
+
+        if (!currentUserId) {
+          const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+          if (sessionRes.ok) {
+            const sessionJson = await sessionRes.json();
+            if (sessionJson?.authenticated && sessionJson?.user) {
+              currentUserId = sessionJson.user.id;
+              const fallbackName = sessionJson.profile?.full_name || sessionJson.user.email || "";
+              setUserName(String(fallbackName).split(" ")[0]);
+            }
+          }
+        }
+
+        if (!currentUserId) return;
 
         // 1. Fetch through API endpoint for robust auth linking and live server-side data
         const res = await fetch("/api/account/orders");
@@ -76,7 +96,6 @@ export default function MyOrdersPage() {
           const json = await res.json();
           if (json.orders && json.orders.length > 0) {
             setOrders(json.orders);
-            // Default first order expanded to match approved Reference Screen
             setExpandedOrderId(json.orders[0].id);
             return;
           }
@@ -86,7 +105,7 @@ export default function MyOrdersPage() {
         const { data: userOrders } = await supabase
           .from("orders")
           .select("*, order_items(*)")
-          .eq("user_id", user.id)
+          .eq("user_id", currentUserId)
           .order("placed_at", { ascending: false });
 
         if (userOrders && userOrders.length > 0) {

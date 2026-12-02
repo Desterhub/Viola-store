@@ -37,9 +37,24 @@ export default function ProfilePage() {
             setName(profile.full_name || "");
             setPhone(profile.phone || "");
           }
+          return;
         }
-      } catch (err) {
-        // Fallback
+      } catch {
+        // Check fallback session below
+      }
+
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.authenticated && json?.user) {
+            setEmail(json.user.email || "");
+            setName(json.profile?.full_name || "");
+            setPhone(json.profile?.phone || "");
+          }
+        }
+      } catch {
+        // Ignore
       } finally {
         setLoading(false);
       }

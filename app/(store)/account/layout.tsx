@@ -20,13 +20,14 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   const handleLogout = async () => {
     try {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
       const supabase = createClient();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut().catch(() => {});
     } catch {
       // Ignore
     }
     toast.success("Signed out successfully");
-    router.push("/");
+    window.location.assign("/");
   };
 
   return (

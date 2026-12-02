@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  ADMIN_SESSION_TTL_SECONDS,
+  FALLBACK_ORDERS_COOKIE,
+  getAnyFallbackSession,
+  getFallbackOrders,
+  isSupabaseReachabilityError,
+  signDataToken,
+} from "@/lib/auth/admin-session";
 
 export async function POST(req: NextRequest) {
+  let body: any = {};
+
   try {
-    const body = await req.json();
+    body = await req.json();
     const { items, contact, shippingAddress, paymentMethod, userId: clientUserId } = body;
 
     if (!items || items.length === 0) {
@@ -15,26 +25,107 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing required contact or shipping details" }, { status: 400 });
     }
 
-    const subtotal = items.reduce((sum: number, item: any) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    const subtotal = items.reduce(
+      (sum: number, item: any) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1),
+      0
+    );
     const shippingFee = 0;
     const tax = Math.round((subtotal * 18) / 118); // 18% GST inclusive
     const total = subtotal + shippingFee;
 
-    // Detect authenticated user from session cookies
     let userId = clientUserId || null;
     try {
       const cookieClient = await createClient();
-      const { data: { user } } = await cookieClient.auth.getUser();
+      const {
+        data: { user },
+      } = await cookieClient.auth.getUser();
       if (user?.id) {
         userId = user.id;
       }
     } catch {
-      // Guest or session read issue
+      // Check signed fallback session below
+    }
+
+    if (!userId) {
+      const fallbackSession = await getAnyFallbackSession(req.cookies);
+      if (fallbackSession?.sub) {
+        userId = fallbackSession.sub;
+      }
+    }
+
+    const orderNumber = Math.floor(10000 + Math.random() * 90000);
+    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
+    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
+    const isTestMode =
+      !razorpayKeyId ||
+      razorpayKeyId.includes("placeholder") ||
+      !razorpayKeySecret ||
+      razorpayKeySecret.includes("placeholder");
+
+    const initialStatus = paymentMethod === "cod" || isTestMode ? "new" : "pending_payment";
+    const initialPaymentStatus =
+      paymentMethod === "cod" ? "pending" : isTestMode ? "paid" : "pending";
+
+    const buildFallbackResponse = async () => {
+      const fallbackOrderId = `ord-${Date.now()}`;
+      const existingOrders = await getFallbackOrders(req.cookies);
+      const newOrder = {
+        id: fallbackOrderId,
+        user_id: userId,
+        email: contact.email,
+        phone: contact.phone || shippingAddress.phone || "—",
+        status: initialStatus,
+        subtotal,
+        shipping_fee: shippingFee,
+        discount: 0,
+        tax,
+        total,
+        payment_method: paymentMethod || "razorpay",
+        payment_status: initialPaymentStatus,
+        shipping_address: shippingAddress,
+        order_number: orderNumber,
+        placed_at: new Date().toISOString(),
+        order_items: items.map((item: any, idx: number) => ({
+          id: `item-${Date.now()}-${idx}`,
+          name_snapshot: item.name || "VIOLA Audio Gear",
+          sku_snapshot: item.sku || (item.productId ? `SKU-${String(item.productId).slice(0, 8)}` : "VLA-SKU"),
+          unit_price: Number(item.price) || 0,
+          qty: Number(item.qty) || 1,
+          image_snapshot: item.image || "",
+          variant_label: item.variant || null,
+        })),
+      };
+
+      const updatedOrders = [newOrder, ...existingOrders].slice(0, 4);
+      const ordersToken = await signDataToken(updatedOrders);
+      const response = NextResponse.json({
+        success: true,
+        orderId: fallbackOrderId,
+        orderNumber,
+        total,
+        razorpayOrderId: null,
+        razorpayKeyId: razorpayKeyId || "rzp_test_placeholder",
+        fallbackOrder: true,
+      });
+
+      response.cookies.set(FALLBACK_ORDERS_COOKIE, ordersToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: ADMIN_SESSION_TTL_SECONDS,
+      });
+
+      return response;
+    };
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    if (!supabaseUrl || supabaseUrl.includes("placeholder")) {
+      return await buildFallbackResponse();
     }
 
     const adminClient = createAdminClient();
 
-    // If userId not found from session, check if an existing profile/user matches this email
     if (!userId && contact?.email) {
       try {
         const { data: profile } = await adminClient
@@ -46,9 +137,10 @@ export async function POST(req: NextRequest) {
         if (profile?.id) {
           userId = profile.id;
         } else {
-          // Check auth users list
-          const { data: { users } } = await adminClient.auth.admin.listUsers();
-          const matched = users?.find(u => u.email?.toLowerCase() === contact.email?.toLowerCase());
+          const {
+            data: { users },
+          } = await adminClient.auth.admin.listUsers();
+          const matched = users?.find((u) => u.email?.toLowerCase() === contact.email?.toLowerCase());
           if (matched?.id) {
             userId = matched.id;
           }
@@ -58,20 +150,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Generate 5 digit order number like #80834
-    const orderNumber = Math.floor(10000 + Math.random() * 90000);
-
-    // Check if Razorpay keys exist
-    const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID;
-    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
-    const isTestMode = !razorpayKeyId || razorpayKeyId.includes("placeholder") || !razorpayKeySecret || razorpayKeySecret.includes("placeholder");
-
-    const initialStatus = (paymentMethod === "cod" || isTestMode) ? "new" : "pending_payment";
-    const initialPaymentStatus = paymentMethod === "cod" ? "pending" : (isTestMode ? "paid" : "pending");
-
     let dbOrderId: string = `ord-${Date.now()}`;
 
-    // Insert order using Admin client (bypasses RLS)
     const { data: orderData, error: orderError } = await adminClient
       .from("orders")
       .insert({
@@ -94,6 +174,9 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (orderError) {
+      if (isSupabaseReachabilityError(orderError)) {
+        return await buildFallbackResponse();
+      }
       console.error("CRITICAL: Failed to insert order into Supabase:", orderError);
       throw new Error(`Database error saving order: ${orderError.message}`);
     }
@@ -101,7 +184,6 @@ export async function POST(req: NextRequest) {
     if (orderData?.id) {
       dbOrderId = orderData.id;
 
-      // Prepare order items
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const orderItems = items.map((item: any) => ({
         order_id: dbOrderId,
@@ -119,11 +201,12 @@ export async function POST(req: NextRequest) {
         console.error("Failed to insert order items into Supabase:", itemsError);
       }
 
-      // Record in order status history
       await adminClient.from("order_status_history").insert({
         order_id: dbOrderId,
         status: initialStatus,
-        note: isTestMode ? "Order confirmed (instant checkout verification)." : "Order initiated. Awaiting payment.",
+        note: isTestMode
+          ? "Order confirmed (instant checkout verification)."
+          : "Order initiated. Awaiting payment.",
       });
     }
 
@@ -139,7 +222,7 @@ export async function POST(req: NextRequest) {
             Authorization: `Basic ${auth}`,
           },
           body: JSON.stringify({
-            amount: total * 100, // in paise
+            amount: total * 100,
             currency: "INR",
             receipt: `rcpt_${orderNumber}`,
           }),

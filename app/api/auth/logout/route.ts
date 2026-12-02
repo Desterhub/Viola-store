@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { ADMIN_SESSION_COOKIE } from "@/lib/auth/admin-session";
+import { ADMIN_SESSION_COOKIE, USER_SESSION_COOKIE } from "@/lib/auth/admin-session";
 
 export async function POST() {
   try {
@@ -11,13 +11,15 @@ export async function POST() {
   }
 
   const response = NextResponse.json({ success: true });
-  response.cookies.set(ADMIN_SESSION_COOKIE, "", {
+  const clearOpts = {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 0,
-  });
+  };
+  response.cookies.set(ADMIN_SESSION_COOKIE, "", clearOpts);
+  response.cookies.set(USER_SESSION_COOKIE, "", clearOpts);
 
   return response;
 }

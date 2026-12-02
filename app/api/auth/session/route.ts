@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/auth/admin-session";
+import { getAnyFallbackSession } from "@/lib/auth/admin-session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
-  const session = await verifyAdminSessionToken(token);
+  const session = await getAnyFallbackSession(request.cookies);
 
   if (!session) {
     return NextResponse.json({ authenticated: false, user: null, profile: null });
@@ -19,11 +18,12 @@ export async function GET(request: NextRequest) {
       user_metadata: {
         full_name: session.fullName,
         username: session.username,
+        phone: session.phone || "",
       },
     },
     profile: {
       full_name: session.fullName,
-      phone: null,
+      phone: session.phone || null,
       role: session.role,
     },
   });

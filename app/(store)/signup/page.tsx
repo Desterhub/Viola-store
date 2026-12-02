@@ -51,15 +51,15 @@ function SignupForm() {
         return;
       }
 
-      // Synchronize session with browser client
+      // Synchronize session with browser client when Supabase session was issued
       if (data.session) {
         await supabase.auth.setSession(data.session);
       }
 
+      window.dispatchEvent(new Event("viola-auth-changed"));
       toast.success("Account created successfully! Welcome to VIOLA.");
       const destination = nextParam || "/";
-      router.push(destination);
-      router.refresh();
+      window.location.assign(destination);
     } catch {
       toast.error("Failed to create account. Please try again.");
     } finally {

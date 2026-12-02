@@ -1,13 +1,29 @@
 export const ADMIN_SESSION_COOKIE = "viola_admin_session";
+export const USER_SESSION_COOKIE = "viola_user_session";
+export const FALLBACK_ACCOUNTS_COOKIE = "viola_fallback_accounts";
+export const FALLBACK_ORDERS_COOKIE = "viola_fallback_orders";
+export const FALLBACK_ADDRESSES_COOKIE = "viola_fallback_addresses";
 export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
-export interface AdminSessionPayload {
+export interface SessionPayload {
   sub: string;
-  username: string;
+  username?: string;
   email: string;
   fullName: string;
-  role: "admin";
+  phone?: string;
+  role: "admin" | "staff" | "customer";
   exp: number;
+}
+
+export type AdminSessionPayload = SessionPayload & { role: "admin" };
+
+export interface FallbackAccountRecord {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  salt: string;
+  passwordHash: string;
 }
 
 const encoder = new TextEncoder();
@@ -50,16 +66,26 @@ async function getHmacKey(): Promise<CryptoKey> {
   );
 }
 
-export async function createAdminSessionToken(): Promise<string> {
-  const payload: AdminSessionPayload = {
-    sub: "admin-harsh",
-    username: "harsh",
-    email: "harsh@violaaudio.in",
-    fullName: "Harsh",
-    role: "admin",
-    exp: Date.now() + ADMIN_SESSION_TTL_SECONDS * 1000,
-  };
+export function isSupabaseReachabilityError(err: unknown): boolean {
+  if (!err) return false;
+  const anyErr = err as { name?: string; message?: string; status?: number; code?: string };
+  const name = (anyErr.name || "").toLowerCase();
+  const msg = (anyErr.message || "").toLowerCase();
+  const code = (anyErr.code || "").toLowerCase();
+  return (
+    name.includes("retryablefetch") ||
+    anyErr.status === 0 ||
+    msg.includes("fetch failed") ||
+    msg.includes("enotfound") ||
+    msg.includes("econnrefused") ||
+    msg.includes("etimedout") ||
+    msg.includes("network") ||
+    code.includes("enotfound") ||
+    code.includes("econnrefused")
+  );
+}
 
+export async function signDataToken<T>(payload: T): Promise<string> {
   const dataPart = toBase64Url(encoder.encode(JSON.stringify(payload)));
   const key = await getHmacKey();
   const sigBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(dataPart));
@@ -67,11 +93,8 @@ export async function createAdminSessionToken(): Promise<string> {
   return `${dataPart}.${sigPart}`;
 }
 
-export async function verifyAdminSessionToken(
-  token: string | undefined | null
-): Promise<AdminSessionPayload | null> {
+export async function verifyDataToken<T>(token: string | undefined | null): Promise<T | null> {
   if (!token || !token.includes(".")) return null;
-
   try {
     const [dataPart, sigPart] = token.split(".");
     if (!dataPart || !sigPart) return null;
@@ -89,12 +112,104 @@ export async function verifyAdminSessionToken(
     );
     if (!valid) return null;
 
-    const payload = JSON.parse(decoder.decode(fromBase64Url(dataPart))) as AdminSessionPayload;
-    if (!payload?.exp || Date.now() > payload.exp) return null;
-    if (payload.role !== "admin") return null;
-
-    return payload;
+    return JSON.parse(decoder.decode(fromBase64Url(dataPart))) as T;
   } catch {
     return null;
   }
+}
+
+export async function hashFallbackPassword(password: string, salt: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode(`${salt}:${password}:${getSessionSecret()}`)
+  );
+  return toBase64Url(new Uint8Array(digest));
+}
+
+export function createSalt(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return toBase64Url(bytes);
+}
+
+export async function createAdminSessionToken(): Promise<string> {
+  const payload: AdminSessionPayload = {
+    sub: "admin-harsh",
+    username: "harsh",
+    email: "harsh@violaaudio.in",
+    fullName: "Harsh",
+    role: "admin",
+    exp: Date.now() + ADMIN_SESSION_TTL_SECONDS * 1000,
+  };
+  return signDataToken(payload);
+}
+
+export async function verifyAdminSessionToken(
+  token: string | undefined | null
+): Promise<AdminSessionPayload | null> {
+  const payload = await verifyDataToken<AdminSessionPayload>(token);
+  if (!payload?.exp || Date.now() > payload.exp) return null;
+  if (payload.role !== "admin") return null;
+  return payload;
+}
+
+export async function createUserSessionToken(user: {
+  id: string;
+  email: string;
+  fullName: string;
+  phone?: string;
+}): Promise<string> {
+  const payload: SessionPayload = {
+    sub: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    phone: user.phone || "",
+    role: "customer",
+    exp: Date.now() + ADMIN_SESSION_TTL_SECONDS * 1000,
+  };
+  return signDataToken(payload);
+}
+
+export async function verifyUserSessionToken(
+  token: string | undefined | null
+): Promise<SessionPayload | null> {
+  const payload = await verifyDataToken<SessionPayload>(token);
+  if (!payload?.exp || Date.now() > payload.exp) return null;
+  if (!payload.sub || !payload.email) return null;
+  return payload;
+}
+
+export async function getAnyFallbackSession(cookies: {
+  get(name: string): { value: string } | undefined;
+}): Promise<SessionPayload | null> {
+  const adminToken = cookies.get(ADMIN_SESSION_COOKIE)?.value;
+  const adminSession = await verifyAdminSessionToken(adminToken);
+  if (adminSession) return adminSession;
+
+  const userToken = cookies.get(USER_SESSION_COOKIE)?.value;
+  return verifyUserSessionToken(userToken);
+}
+
+export async function getFallbackAccounts(cookies: {
+  get(name: string): { value: string } | undefined;
+}): Promise<FallbackAccountRecord[]> {
+  const raw = cookies.get(FALLBACK_ACCOUNTS_COOKIE)?.value;
+  const list = await verifyDataToken<FallbackAccountRecord[]>(raw);
+  return Array.isArray(list) ? list : [];
+}
+
+export async function getFallbackOrders(cookies: {
+  get(name: string): { value: string } | undefined;
+}): Promise<any[]> {
+  const raw = cookies.get(FALLBACK_ORDERS_COOKIE)?.value;
+  const list = await verifyDataToken<any[]>(raw);
+  return Array.isArray(list) ? list : [];
+}
+
+export async function getFallbackAddresses(cookies: {
+  get(name: string): { value: string } | undefined;
+}): Promise<any[]> {
+  const raw = cookies.get(FALLBACK_ADDRESSES_COOKIE)?.value;
+  const list = await verifyDataToken<any[]>(raw);
+  return Array.isArray(list) ? list : [];
 }

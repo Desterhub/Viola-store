@@ -5,30 +5,16 @@ import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_TTL_SECONDS,
   createAdminSessionToken,
+  createUserSessionToken,
+  getFallbackAccounts,
+  hashFallbackPassword,
+  isSupabaseReachabilityError,
+  USER_SESSION_COOKIE,
 } from "@/lib/auth/admin-session";
 
 const ADMIN_EMAIL = "harsh@violaaudio.in";
 const ADMIN_USERNAME = "harsh";
 const ADMIN_PASS = "240405";
-
-function isSupabaseReachabilityError(err: unknown): boolean {
-  if (!err) return false;
-  const anyErr = err as { name?: string; message?: string; status?: number; code?: string };
-  const name = (anyErr.name || "").toLowerCase();
-  const msg = (anyErr.message || "").toLowerCase();
-  const code = (anyErr.code || "").toLowerCase();
-  return (
-    name.includes("retryablefetch") ||
-    anyErr.status === 0 ||
-    msg.includes("fetch failed") ||
-    msg.includes("enotfound") ||
-    msg.includes("econnrefused") ||
-    msg.includes("etimedout") ||
-    msg.includes("network") ||
-    code.includes("enotfound") ||
-    code.includes("econnrefused")
-  );
-}
 
 async function createFallbackAdminResponse() {
   const token = await createAdminSessionToken();
@@ -47,6 +33,70 @@ async function createFallbackAdminResponse() {
     path: "/",
     maxAge: ADMIN_SESSION_TTL_SECONDS,
   });
+  response.cookies.set(USER_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
+
+  return response;
+}
+
+async function tryFallbackCustomerLogin(
+  request: NextRequest,
+  usernameOrEmail: string,
+  password: string
+) {
+  const accounts = await getFallbackAccounts(request.cookies);
+  const needle = usernameOrEmail.trim().toLowerCase();
+  const matched = accounts.find(
+    (acct) =>
+      acct.email.toLowerCase() === needle ||
+      acct.fullName.toLowerCase() === needle ||
+      acct.email.toLowerCase().split("@")[0] === needle ||
+      (acct.phone && acct.phone === usernameOrEmail.trim())
+  );
+
+  if (!matched) {
+    return NextResponse.json(
+      {
+        error:
+          "No account found with this email or username. Please check your spelling or click 'Create an Account'.",
+      },
+      { status: 404 }
+    );
+  }
+
+  const candidateHash = await hashFallbackPassword(password, matched.salt);
+  if (candidateHash !== matched.passwordHash) {
+    return NextResponse.json(
+      {
+        error:
+          "Incorrect password. Please check your password or use 'Forgot Password?' to reset it.",
+      },
+      { status: 401 }
+    );
+  }
+
+  const token = await createUserSessionToken({
+    id: matched.id,
+    email: matched.email,
+    fullName: matched.fullName,
+    phone: matched.phone,
+  });
+
+  const response = NextResponse.json({
+    success: true,
+    email: matched.email,
+    role: "customer",
+    redirectUrl: "/",
+    fallbackUser: true,
+  });
+
+  response.cookies.set(USER_SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: ADMIN_SESSION_TTL_SECONDS,
+  });
+  response.cookies.set(ADMIN_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
 
   return response;
 }
@@ -122,7 +172,6 @@ async function ensureConfiguredAdmin(
     }
   }
 
-  // Revoke legacy default admin account if present
   const legacy = await findUserByEmail(adminSupabase, "admin@violaaudio.in");
   if (legacy.user) {
     await adminSupabase
@@ -136,6 +185,8 @@ async function ensureConfiguredAdmin(
 
 export async function POST(request: NextRequest) {
   let isConfiguredAdminAttempt = false;
+  let trimmedUser = "";
+  let passwordValue = "";
 
   try {
     const { username, password } = await request.json();
@@ -147,7 +198,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const trimmedUser = username.trim();
+    trimmedUser = String(username).trim();
+    passwordValue = String(password);
     let emailToUse = trimmedUser;
 
     // Block legacy default admin alias/account
@@ -161,7 +213,7 @@ export async function POST(request: NextRequest) {
     isConfiguredAdminAttempt =
       (trimmedUser.toLowerCase() === ADMIN_USERNAME ||
         trimmedUser.toLowerCase() === ADMIN_EMAIL) &&
-      password === ADMIN_PASS;
+      passwordValue === ADMIN_PASS;
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -171,10 +223,7 @@ export async function POST(request: NextRequest) {
       if (isConfiguredAdminAttempt) {
         return await createFallbackAdminResponse();
       }
-      return NextResponse.json(
-        { error: "Authentication service is not configured." },
-        { status: 503 }
-      );
+      return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
 
     const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
@@ -184,7 +233,6 @@ export async function POST(request: NextRequest) {
       if (trimmedUser.toLowerCase() === ADMIN_USERNAME) {
         emailToUse = ADMIN_EMAIL;
       } else {
-        // 1. Search profiles by full_name
         const { data: profile } = await adminSupabase
           .from("profiles")
           .select("id")
@@ -197,7 +245,6 @@ export async function POST(request: NextRequest) {
             emailToUse = userData.user.email;
           }
         } else {
-          // 2. Search auth.users by email prefix, metadata username, or phone
           let page = 1;
           while (true) {
             const { data: userList, error: listErr } = await adminSupabase.auth.admin.listUsers({
@@ -241,15 +288,11 @@ export async function POST(request: NextRequest) {
       if (isConfiguredAdminAttempt) {
         return await createFallbackAdminResponse();
       }
-      return NextResponse.json(
-        { error: "Authentication service is temporarily unreachable. Please try again shortly." },
-        { status: 503 }
-      );
+      return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
 
     let existingUser = userLookup.user;
 
-    // Ensure configured admin exists and has synced credentials before the existence check
     if (isConfiguredAdminAttempt && !existingUser) {
       const provisioned = await ensureConfiguredAdmin(adminSupabase);
       existingUser = provisioned.user;
@@ -265,25 +308,21 @@ export async function POST(request: NextRequest) {
     }
 
     if (!existingUser) {
-      return NextResponse.json(
-        {
-          error:
-            "No account found with this email or username. Please check your spelling or click 'Create an Account'.",
-        },
-        { status: 404 }
-      );
+      return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
 
     let { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email: emailToUse,
-      password,
+      password: passwordValue,
     });
 
-    if (authError && isSupabaseReachabilityError(authError) && isConfiguredAdminAttempt) {
-      return await createFallbackAdminResponse();
+    if (authError && isSupabaseReachabilityError(authError)) {
+      if (isConfiguredAdminAttempt) {
+        return await createFallbackAdminResponse();
+      }
+      return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
 
-    // If configured admin exists in Supabase with stale password/unconfirmed state, sync & retry
     if (authError && isConfiguredAdminAttempt) {
       const provisioned = await ensureConfiguredAdmin(adminSupabase);
       if (provisioned.error) {
@@ -297,13 +336,12 @@ export async function POST(request: NextRequest) {
       }
       const retry = await supabase.auth.signInWithPassword({
         email: emailToUse,
-        password,
+        password: passwordValue,
       });
       authData = retry.data;
       authError = retry.error;
     }
 
-    // If Supabase blocked sign in because email was not confirmed, auto-confirm it now
     if (
       authError &&
       (authError.message?.toLowerCase().includes("not confirmed") ||
@@ -315,7 +353,7 @@ export async function POST(request: NextRequest) {
 
       const retryResult = await supabase.auth.signInWithPassword({
         email: emailToUse,
-        password,
+        password: passwordValue,
       });
       authData = retryResult.data;
       authError = retryResult.error;
@@ -331,7 +369,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Query role from profiles using admin client so RLS never hides role
     let { data: profile } = await adminSupabase
       .from("profiles")
       .select("role, is_blocked")
@@ -371,15 +408,20 @@ export async function POST(request: NextRequest) {
       response.cookies.set(name, value, options);
     });
 
-    // Clear any stale fallback admin cookie if a non-admin logs in via Supabase
+    response.cookies.set(USER_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
     if (role !== "admin" && role !== "staff") {
       response.cookies.set(ADMIN_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
     }
 
     return response;
   } catch (err: any) {
-    if (isConfiguredAdminAttempt && isSupabaseReachabilityError(err)) {
-      return await createFallbackAdminResponse();
+    if (isSupabaseReachabilityError(err)) {
+      if (isConfiguredAdminAttempt) {
+        return await createFallbackAdminResponse();
+      }
+      if (trimmedUser && passwordValue) {
+        return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
+      }
     }
     return NextResponse.json(
       { error: err?.message || "Authentication error" },

@@ -61,13 +61,14 @@ export default function CheckoutPage() {
   useEffect(() => {
     setMounted(true);
     async function loadAuth() {
+      let resolvedUserId: string | null = null;
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
+          resolvedUserId = user.id;
           setUserId(user.id);
           if (user.email) setEmail(user.email);
-          
-          // Load Profile for contact defaults
+
           const { data: profile } = await supabase
             .from("profiles")
             .select("*")
@@ -77,42 +78,63 @@ export default function CheckoutPage() {
             if (profile.full_name) setFullName(profile.full_name);
             if (profile.phone) setPhone(profile.phone);
           }
+        }
+      } catch {
+        // Fallback to signed session below
+      }
 
-          // Fetch user's saved addresses from account
-          let fetchedAddresses: SavedAddress[] = [];
-
-          try {
-            const res = await fetch("/api/account/addresses");
-            if (res.ok) {
-              const json = await res.json();
-              if (json.addresses && json.addresses.length > 0) {
-                fetchedAddresses = json.addresses;
-              }
+      if (!resolvedUserId) {
+        try {
+          const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+          if (sessionRes.ok) {
+            const sessionJson = await sessionRes.json();
+            if (sessionJson?.authenticated && sessionJson?.user) {
+              resolvedUserId = sessionJson.user.id;
+              setUserId(sessionJson.user.id);
+              if (sessionJson.user.email) setEmail(sessionJson.user.email);
+              if (sessionJson.profile?.full_name) setFullName(sessionJson.profile.full_name);
+              if (sessionJson.profile?.phone) setPhone(sessionJson.profile.phone);
             }
-          } catch {
-            // Fallback to direct supabase query
           }
+        } catch {
+          // Guest checkout
+        }
+      }
 
-          if (fetchedAddresses.length === 0) {
+      if (resolvedUserId) {
+        let fetchedAddresses: SavedAddress[] = [];
+        try {
+          const res = await fetch("/api/account/addresses");
+          if (res.ok) {
+            const json = await res.json();
+            if (json.addresses && json.addresses.length > 0) {
+              fetchedAddresses = json.addresses;
+            }
+          }
+        } catch {
+          // Fallback to direct supabase query
+        }
+
+        if (fetchedAddresses.length === 0) {
+          try {
             const { data: dbAddrs } = await supabase
               .from("addresses")
               .select("*")
-              .eq("user_id", user.id)
+              .eq("user_id", resolvedUserId)
               .order("is_default", { ascending: false });
             if (dbAddrs && dbAddrs.length > 0) {
               fetchedAddresses = dbAddrs;
             }
-          }
-
-          if (fetchedAddresses.length > 0) {
-            setSavedAddresses(fetchedAddresses);
-            // Pre-select default address
-            const defaultAddr = fetchedAddresses.find(a => a.is_default) || fetchedAddresses[0];
-            applyAddressToForm(defaultAddr);
+          } catch {
+            // Ignore
           }
         }
-      } catch {
-        // Continue
+
+        if (fetchedAddresses.length > 0) {
+          setSavedAddresses(fetchedAddresses);
+          const defaultAddr = fetchedAddresses.find((a) => a.is_default) || fetchedAddresses[0];
+          applyAddressToForm(defaultAddr);
+        }
       }
     }
     loadAuth();

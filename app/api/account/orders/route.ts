@@ -1,32 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  getAnyFallbackSession,
+  getFallbackOrders,
+  isSupabaseReachabilityError,
+} from "@/lib/auth/admin-session";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    let user: { id: string; email?: string | null } | null = null;
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user: supabaseUser },
+      } = await supabase.auth.getUser();
+      user = supabaseUser ?? null;
+    } catch {
+      user = null;
+    }
+
+    const fallbackSession = await getAnyFallbackSession(req.cookies);
+    if (!user && fallbackSession) {
+      user = { id: fallbackSession.sub, email: fallbackSession.email };
+    }
 
     if (!user) {
       return NextResponse.json({ orders: [], message: "Unauthenticated" }, { status: 401 });
     }
 
+    const fallbackOrders = await getFallbackOrders(req.cookies);
+    const matchingFallback = fallbackOrders.filter(
+      (o) =>
+        o.user_id === user?.id ||
+        (user?.email && o.email?.toLowerCase() === user.email.toLowerCase())
+    );
+
+    if (fallbackSession && user.id === fallbackSession.sub) {
+      return NextResponse.json({ orders: matchingFallback });
+    }
+
     const adminClient = createAdminClient();
 
-    // Fetch user profile for name and phone
-    const { data: profile } = await adminClient
+    const { data: profile, error: profileError } = await adminClient
       .from("profiles")
       .select("*")
       .eq("id", user.id)
       .maybeSingle();
 
+    if (profileError && isSupabaseReachabilityError(profileError)) {
+      return NextResponse.json({ orders: matchingFallback });
+    }
+
     const userEmail = user.email?.toLowerCase();
     const userPhone = profile?.phone || "";
 
-    // Build filter: match user_id OR email OR phone
     let query = adminClient
       .from("orders")
       .select("*, order_items(*)")
@@ -43,11 +74,13 @@ export async function GET(req: NextRequest) {
     const { data: orders, error } = await query;
 
     if (error) {
+      if (isSupabaseReachabilityError(error)) {
+        return NextResponse.json({ orders: matchingFallback });
+      }
       console.error("Error fetching account orders:", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Auto-link any orders that matched by email/phone but lacked user_id
     if (orders && orders.length > 0) {
       const unlinked = orders.filter((o) => !o.user_id || o.user_id !== user.id);
       if (unlinked.length > 0) {
@@ -63,4 +96,3 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: err.message || "Failed to load orders" }, { status: 500 });
   }
 }
-

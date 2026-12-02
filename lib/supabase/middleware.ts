@@ -1,6 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/auth/admin-session";
+import {
+  ADMIN_SESSION_COOKIE,
+  USER_SESSION_COOKIE,
+  verifyAdminSessionToken,
+  verifyUserSessionToken,
+} from "@/lib/auth/admin-session";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -9,6 +14,9 @@ export async function updateSession(request: NextRequest) {
 
   const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
   const fallbackAdmin = await verifyAdminSessionToken(adminToken);
+
+  const userToken = request.cookies.get(USER_SESSION_COOKIE)?.value;
+  const fallbackUser = await verifyUserSessionToken(userToken);
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder_anon_key";
@@ -53,7 +61,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  const isAuthenticated = Boolean(user || fallbackAdmin);
+  const isAuthenticated = Boolean(user || fallbackAdmin || fallbackUser);
 
   // 1. If user is logged in and visits an auth page (login/signup), redirect appropriately
   if (isAuthenticated && isAuthRoute && pathname !== "/reset-password") {
@@ -85,9 +93,15 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Valid fallback admin session grants access when Supabase is unavailable
     if (fallbackAdmin) {
       return supabaseResponse;
+    }
+
+    if (!user && fallbackUser) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.searchParams.set("error", "unauthorized");
+      return NextResponse.redirect(url);
     }
 
     if (user && supabase) {

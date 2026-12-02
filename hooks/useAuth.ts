@@ -51,12 +51,22 @@ export function useAuth() {
 
   const refresh = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setUser(user);
-        await fetchProfile(user.id);
-        return;
+      // Read local session first (0ms) so guests & fallback users don't trigger slow Supabase requests
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (session?.user) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          setUser(user);
+          await fetchProfile(user.id);
+          return;
+        }
       }
+
       const hasFallback = await checkFallbackSession();
       if (!hasFallback) {
         setUser(null);

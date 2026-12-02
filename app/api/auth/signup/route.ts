@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { createFastSupabaseFetch } from "@/lib/supabase/fetch";
 import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_TTL_SECONDS,
@@ -122,7 +123,10 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
+    const fastFetch = createFastSupabaseFetch(1800);
+    const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey, {
+      global: { fetch: fastFetch },
+    });
 
     // 1. Check if an account already exists with this email
     const { data: userList, error: listErr } = await adminSupabase.auth.admin.listUsers({
@@ -196,6 +200,7 @@ export async function POST(request: NextRequest) {
     const pendingCookies: Array<{ name: string; value: string; options?: any }> = [];
 
     const supabase = createServerClient(supabaseUrl, anonKey, {
+      global: { fetch: fastFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();

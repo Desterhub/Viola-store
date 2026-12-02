@@ -5,15 +5,15 @@ export async function middleware(request: NextRequest) {
   return await updateSession(request);
 }
 
+// Run auth middleware only on protected and auth routes so public storefront pages respond immediately.
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - static design assets or images
-     */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/admin/:path*",
+    "/account/:path*",
+    "/checkout",
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/reset-password",
   ],
 };

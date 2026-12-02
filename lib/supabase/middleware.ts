@@ -6,6 +6,7 @@ import {
   verifyAdminSessionToken,
   verifyUserSessionToken,
 } from "@/lib/auth/admin-session";
+import { createFastSupabaseFetch } from "./fetch";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -30,14 +31,20 @@ export async function updateSession(request: NextRequest) {
     pathname === "/reset-password" ||
     pathname === "/admin/login";
 
+  const allCookies = request.cookies.getAll();
+  const hasSupabaseCookie = allCookies.some((c) => c.name.startsWith("sb-"));
+
   let user: { id: string } | null = null;
   let supabase: ReturnType<typeof createServerClient> | null = null;
 
-  if (!supabaseUrl.includes("placeholder")) {
+  if (!supabaseUrl.includes("placeholder") && hasSupabaseCookie) {
     supabase = createServerClient(supabaseUrl, supabaseKey, {
+      global: {
+        fetch: createFastSupabaseFetch(1200),
+      },
       cookies: {
         getAll() {
-          return request.cookies.getAll();
+          return allCookies;
         },
         setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));

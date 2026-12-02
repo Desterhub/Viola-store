@@ -20,20 +20,26 @@ export function AdminTopbar() {
     async function loadAdminInfo() {
       try {
         const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("full_name")
-            .eq("id", user.id)
-            .maybeSingle();
+          data: { session },
+        } = await supabase.auth.getSession();
 
-          setAdminUser({
-            name: profile?.full_name || "Administrator",
-            email: user.email || "",
-          });
-          return;
+        if (session?.user) {
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          if (user) {
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("full_name")
+              .eq("id", user.id)
+              .maybeSingle();
+
+            setAdminUser({
+              name: profile?.full_name || "Administrator",
+              email: user.email || "",
+            });
+            return;
+          }
         }
       } catch {
         // Fallback to signed admin session

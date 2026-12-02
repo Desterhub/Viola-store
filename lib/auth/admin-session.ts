@@ -68,14 +68,17 @@ async function getHmacKey(): Promise<CryptoKey> {
 
 export function isSupabaseReachabilityError(err: unknown): boolean {
   if (!err) return false;
-  const anyErr = err as { name?: string; message?: string; status?: number; code?: string };
-  const name = (anyErr.name || "").toLowerCase();
-  const msg = (anyErr.message || "").toLowerCase();
-  const code = (anyErr.code || "").toLowerCase();
+  const anyErr = err as { name?: unknown; message?: unknown; status?: unknown; code?: unknown };
+  const name = String(anyErr.name || "").toLowerCase();
+  const msg = String(anyErr.message || "").toLowerCase();
+  const code = String(anyErr.code || "").toLowerCase();
   return (
     name.includes("retryablefetch") ||
+    name.includes("abort") ||
     anyErr.status === 0 ||
     msg.includes("fetch failed") ||
+    msg.includes("aborted") ||
+    msg.includes("timeout") ||
     msg.includes("enotfound") ||
     msg.includes("econnrefused") ||
     msg.includes("etimedout") ||

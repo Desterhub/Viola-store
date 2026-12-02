@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import fs from "fs";
 import path from "path";
@@ -53,10 +54,7 @@ export function loadStaticDemoCatalog(): CatalogProduct[] {
  *  3) Built-in static catalog (`lib/demo-products.json`)
  *  4) Admin live overrides (`settings.key = 'catalog_product_overrides'`) for price, photo, stock, title, specs, etc.
  */
-export async function getAllCatalogProducts(options?: {
-  includeDrafts?: boolean;
-}): Promise<CatalogProduct[]> {
-  const includeDrafts = options?.includeDrafts ?? false;
+const loadCatalogCached = cache(async (includeDrafts: boolean): Promise<CatalogProduct[]> => {
   let dbRows: CatalogProduct[] = [];
   let customProducts: CatalogProduct[] = [];
   let overrides: Record<string, Partial<CatalogProduct>> = {};
@@ -164,6 +162,12 @@ export async function getAllCatalogProducts(options?: {
   }
 
   return Array.from(mergedMap.values());
+});
+
+export async function getAllCatalogProducts(options?: {
+  includeDrafts?: boolean;
+}): Promise<CatalogProduct[]> {
+  return loadCatalogCached(options?.includeDrafts ?? false);
 }
 
 export async function getCatalogProductByIdOrSlug(

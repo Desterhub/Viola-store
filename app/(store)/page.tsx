@@ -22,7 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 import { HeroMotionSpeaker } from "@/components/store/HeroMotionSpeaker";
 import { NAVIGATION_CATEGORIES } from "@/lib/constants/navigation";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 // Curated monochrome brands strip for Hero section
 const HOME_BRANDS = [
@@ -171,11 +171,25 @@ export default async function HomePage() {
   let lifestyleImage = "/images/lifestyle.jpg";
 
   try {
-    const { data: dbBrands } = await supabase
-      .from("brands")
-      .select("name, slug, logo_url")
-      .eq("show_on_home", true)
-      .order("sort_order");
+    const [brandsRes, heroRes, splitRes] = await Promise.all([
+      supabase
+        .from("brands")
+        .select("name, slug, logo_url")
+        .eq("show_on_home", true)
+        .order("sort_order"),
+      supabase
+        .from("site_content")
+        .select("content")
+        .eq("key", "hero")
+        .maybeSingle(),
+      supabase
+        .from("site_content")
+        .select("content")
+        .eq("key", "split_section")
+        .maybeSingle(),
+    ]);
+
+    const dbBrands = brandsRes.data;
     if (dbBrands && dbBrands.length > 0) {
       const filteredDbBrands = dbBrands.filter(
         (b) =>
@@ -194,24 +208,12 @@ export default async function HomePage() {
       brandsList = [...mergedCurated, ...extraAdminBrands];
     }
 
-    const { data: heroContent } = await supabase
-      .from("site_content")
-      .select("content")
-      .eq("key", "hero")
-      .maybeSingle();
-
-    if (heroContent?.content?.banner_image) {
-      heroBannerImage = heroContent.content.banner_image;
+    if (heroRes.data?.content?.banner_image) {
+      heroBannerImage = heroRes.data.content.banner_image;
     }
 
-    const { data: splitContent } = await supabase
-      .from("site_content")
-      .select("content")
-      .eq("key", "split_section")
-      .maybeSingle();
-
-    if (splitContent?.content?.lifestyle_image) {
-      lifestyleImage = splitContent.content.lifestyle_image;
+    if (splitRes.data?.content?.lifestyle_image) {
+      lifestyleImage = splitRes.data.content.lifestyle_image;
     }
   } catch {
     // Graceful fallback

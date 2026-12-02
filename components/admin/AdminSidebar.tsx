@@ -121,7 +121,6 @@ export function AdminSidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setSidebarOpen(false)}
                   title={item.name}
                   className={cn(
                     "flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-normal transition-all duration-150",

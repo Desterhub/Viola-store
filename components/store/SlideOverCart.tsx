@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,9 +13,15 @@ import { AuthPurchaseModal } from "@/components/store/AuthPurchaseModal";
 
 export function SlideOverCart() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const { items, isOpen, closeCart, updateQty, removeItem, getSubtotal } = useCart();
+
+  useEffect(() => {
+    setAuthModalOpen(false);
+    closeCart();
+  }, [pathname, closeCart]);
   const subtotal = getSubtotal();
 
   const handleCheckoutClick = (e: React.MouseEvent) => {
@@ -175,10 +181,12 @@ export function SlideOverCart() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <Link href="/cart" onClick={closeCart} className="w-full">
-                  <PillButton variant="secondary" className="w-full">
-                    View Cart
-                  </PillButton>
+                <Link
+                  href="/cart"
+                  onClick={closeCart}
+                  className="w-full h-11 px-6 bg-white text-[#111111] border border-[#111111] hover:bg-[#F9FAFB] active:bg-[#F3F4F6] rounded-full text-sm font-medium inline-flex items-center justify-center transition-all"
+                >
+                  View Cart
                 </Link>
                 <div className="w-full">
                   <PillButton

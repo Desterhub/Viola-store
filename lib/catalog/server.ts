@@ -62,7 +62,7 @@ const loadCatalogCached = cache(async (includeDrafts: boolean): Promise<CatalogP
   try {
     const adminClient = createAdminClient();
 
-    const [productsRes, overridesRes, customRes] = await Promise.all([
+    const queryPromise = Promise.all([
       adminClient
         .from("products")
         .select(
@@ -79,6 +79,15 @@ const loadCatalogCached = cache(async (includeDrafts: boolean): Promise<CatalogP
         .select("*")
         .eq("key", "catalog_custom_products")
         .maybeSingle(),
+    ]);
+
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Catalog fetch timeout")), 950)
+    );
+
+    const [productsRes, overridesRes, customRes] = await Promise.race([
+      queryPromise,
+      timeoutPromise,
     ]);
 
     if (productsRes.data && Array.isArray(productsRes.data)) {

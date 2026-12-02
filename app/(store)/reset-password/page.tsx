@@ -138,10 +138,11 @@ function ResetPasswordForm() {
           <p className="text-xs text-[#15803D] font-medium">
             Your new password has been saved! Redirecting to Sign In...
           </p>
-          <Link href="/login" className="block pt-2">
-            <PillButton variant="primary" className="w-full">
-              Sign In with New Password
-            </PillButton>
+          <Link
+            href="/login"
+            className="w-full h-11 px-6 bg-[#111111] text-white hover:bg-[#222222] rounded-full text-sm font-medium inline-flex items-center justify-center transition-all mt-2"
+          >
+            Sign In with New Password
           </Link>
         </div>
       ) : (

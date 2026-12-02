@@ -61,10 +61,11 @@ export default function ForgotPasswordPage() {
             <div className="p-4 bg-[#DCFCE7] text-[#15803D] rounded-2xl text-xs font-medium">
               We've sent a password reset link to your email address. Please check your inbox.
             </div>
-            <Link href="/login" className="block pt-2">
-              <PillButton variant="secondary" className="w-full">
-                Back to Sign In
-              </PillButton>
+            <Link
+              href="/login"
+              className="w-full h-11 px-6 bg-white text-[#111111] border border-[#111111] hover:bg-[#F9FAFB] rounded-full text-sm font-medium inline-flex items-center justify-center transition-all mt-2"
+            >
+              Back to Sign In
             </Link>
           </div>
         ) : (

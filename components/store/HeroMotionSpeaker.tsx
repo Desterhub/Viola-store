@@ -218,11 +218,12 @@ export function HeroMotionSpeaker({
 
           {/* White pill "View all Brands →" */}
           <div className="shrink-0 pl-1.5">
-            <Link href="/brands">
-              <button className="h-7 sm:h-8 px-3 sm:px-4 bg-white text-[#181614] hover:bg-[#F9F7F3] rounded-full text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02] whitespace-nowrap">
-                <span>View all Brands</span>
-                <span className="text-sm">→</span>
-              </button>
+            <Link
+              href="/brands"
+              className="h-7 sm:h-8 px-3 sm:px-4 bg-white text-[#181614] hover:bg-[#F9F7F3] rounded-full text-[11px] sm:text-xs font-medium inline-flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02] whitespace-nowrap"
+            >
+              <span>View all Brands</span>
+              <span className="text-sm">→</span>
             </Link>
           </div>
         </div>

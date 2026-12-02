@@ -18,7 +18,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { getAudioCategoryIcon } from "@/components/common/AudioIcons";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { HeroMotionSpeaker } from "@/components/store/HeroMotionSpeaker";
 import { NAVIGATION_CATEGORIES } from "@/lib/constants/navigation";
 
@@ -164,14 +164,14 @@ const BRAND_STORIES = [
 ];
 
 export default async function HomePage() {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   let brandsList = HOME_BRANDS;
   let heroBannerImage = "/images/hero.jpg";
   let lifestyleImage = "/images/lifestyle.jpg";
 
   try {
-    const [brandsRes, heroRes, splitRes] = await Promise.all([
+    const queryPromise = Promise.all([
       supabase
         .from("brands")
         .select("name, slug, logo_url")
@@ -187,6 +187,15 @@ export default async function HomePage() {
         .select("content")
         .eq("key", "split_section")
         .maybeSingle(),
+    ]);
+
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Homepage fetch timeout")), 950)
+    );
+
+    const [brandsRes, heroRes, splitRes] = await Promise.race([
+      queryPromise,
+      timeoutPromise,
     ]);
 
     const dbBrands = brandsRes.data;
@@ -444,11 +453,12 @@ export default async function HomePage() {
             </div>
 
             <div className="pt-5">
-              <Link href="/brands">
-                <button className="w-full h-9 bg-white text-[#181614] hover:bg-[#F9F7F3] rounded-full text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors">
-                  <span>Explore All 50+ Brands</span>
-                  <span className="text-sm">→</span>
-                </button>
+              <Link
+                href="/brands"
+                className="w-full h-9 bg-white text-[#181614] hover:bg-[#F9F7F3] rounded-full text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <span>Explore All 50+ Brands</span>
+                <span className="text-sm">→</span>
               </Link>
             </div>
           </div>
@@ -531,11 +541,12 @@ export default async function HomePage() {
               From your first audiophile turntable to an uncompromising multi-zone home theater, VIOLA curates the world’s finest audio equipment for a transcendent listening experience.
             </p>
             <div className="pt-1">
-              <Link href="/shop">
-                <button className="h-10 px-6 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-2 transition-all">
-                  <span>Explore Catalog</span>
-                  <span className="text-sm">→</span>
-                </button>
+              <Link
+                href="/shop"
+                className="h-10 px-6 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium inline-flex items-center gap-2 transition-all"
+              >
+                <span>Explore Catalog</span>
+                <span className="text-sm">→</span>
               </Link>
             </div>
           </div>
@@ -561,16 +572,18 @@ export default async function HomePage() {
                 Experience the physical nuance of tube amplification warmth, spin vinyl with an authentic mechanical needle drop, calculate system electrical synergy, and visualize your room’s acoustic sweet spot.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
-                <Link href="/experience?tab=lab">
-                  <button className="h-11 px-6 bg-[#C9A227] hover:bg-[#B38F1E] text-black font-semibold rounded-full text-xs inline-flex items-center gap-2 transition-all shadow-md active:scale-98">
-                    <span>Enter Sound Lab</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                <Link
+                  href="/experience?tab=lab"
+                  className="h-11 px-6 bg-[#C9A227] hover:bg-[#B38F1E] text-black font-semibold rounded-full text-xs inline-flex items-center gap-2 transition-all shadow-md active:scale-98"
+                >
+                  <span>Enter Sound Lab</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
-                <Link href="/experience?tab=rig-builder">
-                  <button className="h-11 px-6 bg-white/10 hover:bg-white/20 text-white font-medium rounded-full text-xs inline-flex items-center gap-2 transition-all border border-white/10">
-                    <span>Build Matched Rig</span>
-                  </button>
+                <Link
+                  href="/experience?tab=rig-builder"
+                  className="h-11 px-6 bg-white/10 hover:bg-white/20 text-white font-medium rounded-full text-xs inline-flex items-center gap-2 transition-all border border-white/10"
+                >
+                  <span>Build Matched Rig</span>
                 </Link>
               </div>
             </div>

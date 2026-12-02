@@ -10,6 +10,43 @@ export interface UserProfile {
   role?: "customer" | "staff" | "admin" | null;
 }
 
+let cachedFallbackSession: {
+  ts: number;
+  data: { authenticated: boolean; user: User | null; profile: UserProfile | null };
+} | null = null;
+let inflightFallbackCheck: Promise<{
+  authenticated: boolean;
+  user: User | null;
+  profile: UserProfile | null;
+}> | null = null;
+
+async function fetchCachedFallbackSession() {
+  if (cachedFallbackSession && Date.now() - cachedFallbackSession.ts < 10_000) {
+    return cachedFallbackSession.data;
+  }
+  if (inflightFallbackCheck) {
+    return inflightFallbackCheck;
+  }
+  inflightFallbackCheck = fetch("/api/auth/session", { cache: "no-store" })
+    .then(async (res) => {
+      if (!res.ok) return { authenticated: false, user: null, profile: null };
+      const json = await res.json();
+      return {
+        authenticated: Boolean(json?.authenticated),
+        user: (json?.user as User) || null,
+        profile: (json?.profile as UserProfile) || null,
+      };
+    })
+    .catch(() => ({ authenticated: false, user: null, profile: null }))
+    .then((result) => {
+      cachedFallbackSession = { ts: Date.now(), data: result };
+      inflightFallbackCheck = null;
+      return result;
+    });
+
+  return inflightFallbackCheck;
+}
+
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -35,11 +72,9 @@ export function useAuth() {
 
   const checkFallbackSession = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/session", { cache: "no-store" });
-      if (!res.ok) return false;
-      const data = await res.json();
-      if (data?.authenticated && data?.user) {
-        setUser(data.user as User);
+      const data = await fetchCachedFallbackSession();
+      if (data.authenticated && data.user) {
+        setUser(data.user);
         setProfile(data.profile || { full_name: "Harsh", role: "admin" });
         return true;
       }
@@ -87,6 +122,7 @@ export function useAuth() {
     refresh();
 
     const handleAuthChanged = () => {
+      cachedFallbackSession = null;
       refresh();
     };
     window.addEventListener("viola-auth-changed", handleAuthChanged);

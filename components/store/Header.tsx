@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   User,
@@ -34,7 +34,9 @@ export { NAVIGATION_CATEGORIES };
 
 export function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
   const [activeCategoryHover, setActiveCategoryHover] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -53,6 +55,14 @@ export function Header() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Close drawer and popovers cleanly once route navigation commits
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setNavigatingHref(null);
+    setSearchFocused(false);
+    setActiveCategoryHover(null);
+  }, [pathname]);
 
   useEffect(() => {
     if (!searchQuery.trim()) {
@@ -334,7 +344,6 @@ export function Header() {
                     <div className="pt-2 border-t border-[#EBE5DB] space-y-1">
                       <Link
                         href="/account/orders"
-                        onClick={() => setMobileMenuOpen(false)}
                         className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                       >
                         <span className="flex items-center gap-2.5">
@@ -346,7 +355,6 @@ export function Header() {
 
                       <Link
                         href="/account/wishlist"
-                        onClick={() => setMobileMenuOpen(false)}
                         className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                       >
                         <span className="flex items-center gap-2.5">
@@ -364,7 +372,6 @@ export function Header() {
 
                       <Link
                         href="/account/addresses"
-                        onClick={() => setMobileMenuOpen(false)}
                         className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                       >
                         <span className="flex items-center gap-2.5">
@@ -376,7 +383,6 @@ export function Header() {
 
                       <Link
                         href="/account/profile"
-                        onClick={() => setMobileMenuOpen(false)}
                         className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                       >
                         <span className="flex items-center gap-2.5">
@@ -398,18 +404,20 @@ export function Header() {
                     <div className="flex gap-2 pt-1">
                       <Link
                         href="/login"
-                        onClick={() => setMobileMenuOpen(false)}
+                        prefetch={true}
+                        onClick={() => setNavigatingHref("/login")}
                         className="flex-1 h-9 bg-[#181614] hover:bg-black text-white text-xs font-medium rounded-full flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <LogIn className="w-3.5 h-3.5" />
-                        <span>Sign In</span>
+                        <span>{navigatingHref === "/login" ? "Opening..." : "Sign In"}</span>
                       </Link>
                       <Link
                         href="/signup"
-                        onClick={() => setMobileMenuOpen(false)}
+                        prefetch={true}
+                        onClick={() => setNavigatingHref("/signup")}
                         className="flex-1 h-9 bg-white border border-[#EBE5DB] hover:border-[#181614] text-[#181614] text-xs font-medium rounded-full flex items-center justify-center transition-colors"
                       >
-                        <span>Join VIOLA</span>
+                        <span>{navigatingHref === "/signup" ? "Opening..." : "Join VIOLA"}</span>
                       </Link>
                     </div>
                   </div>
@@ -432,7 +440,7 @@ export function Header() {
                   {/* Primary High-Impact "ADMIN ACCESS" Button */}
                   <Link
                     href="/admin/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={() => setNavigatingHref("/admin/dashboard")}
                     className="w-full bg-[#181614] hover:bg-black text-white p-3.5 rounded-2xl border border-[#C9A227]/40 shadow-sm flex items-center justify-between group transition-all"
                   >
                     <div className="flex items-center gap-3">
@@ -455,7 +463,6 @@ export function Header() {
                   <div className="bg-[#181614]/5 rounded-2xl p-2.5 border border-[#EBE5DB] space-y-1">
                     <Link
                       href="/admin/products"
-                      onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
@@ -467,7 +474,6 @@ export function Header() {
 
                     <Link
                       href="/admin/orders"
-                      onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
@@ -479,7 +485,6 @@ export function Header() {
 
                     <Link
                       href="/admin/inventory"
-                      onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
@@ -491,7 +496,6 @@ export function Header() {
 
                     <Link
                       href="/admin/settings"
-                      onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="flex items-center gap-2">
@@ -504,7 +508,6 @@ export function Header() {
                     <div className="pt-1">
                       <Link
                         href="/admin/products/new"
-                        onClick={() => setMobileMenuOpen(false)}
                         className="w-full h-8 bg-[#C9A227] hover:bg-[#B38F1E] text-black font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5" strokeWidth={2} />
@@ -524,7 +527,7 @@ export function Header() {
                 {/* Primary Shop Button linking to full segregated shop */}
                 <Link
                   href="/shop"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={() => setNavigatingHref("/shop")}
                   className="w-full h-11 px-4 bg-[#181614] hover:bg-black text-white text-xs font-medium rounded-2xl flex items-center justify-between shadow-subtle transition-all"
                 >
                   <span className="flex items-center gap-2.5">
@@ -540,7 +543,6 @@ export function Header() {
                     <Link
                       key={cat.slug}
                       href={`/shop/${cat.slug}`}
-                      onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs text-[#181614] hover:bg-white transition-colors"
                     >
                       <span className="font-medium">{cat.name}</span>
@@ -549,7 +551,7 @@ export function Header() {
                   ))}
                   <Link
                     href="/brands"
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={() => setNavigatingHref("/brands")}
                     className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-[#8C6D14] hover:bg-white transition-colors border-t border-[#EBE5DB]/60"
                   >
                     <span>Explore All Official Brands →</span>
@@ -566,7 +568,7 @@ export function Header() {
                 </p>
                 <Link
                   href="/experience"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={() => setNavigatingHref("/experience")}
                   className="w-full bg-[#181614] hover:bg-black text-white p-3.5 rounded-2xl border border-[#C9A227]/40 shadow-sm flex items-center justify-between group transition-all"
                 >
                   <div className="flex items-center gap-3">
@@ -587,7 +589,7 @@ export function Header() {
 
                 <Link
                   href="/experience?tab=dna"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={() => setNavigatingHref("/experience?tab=dna")}
                   className="w-full bg-[#FCFAF6] hover:bg-white text-[#181614] p-3 rounded-2xl border border-[#C9A227]/40 flex items-center justify-between text-xs font-medium transition-all shadow-2xs"
                 >
                   <span className="flex items-center gap-2">
@@ -616,7 +618,7 @@ export function Header() {
 
               <Link
                 href="/contact"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => setNavigatingHref("/contact")}
                 className="block px-3 text-xs text-[#736E67] hover:text-[#181614] transition-colors"
               >
                 Need Help? Contact Support

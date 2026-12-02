@@ -195,23 +195,19 @@ export function AdminProductsClient({
         </div>
 
         <div className="flex items-center gap-3">
-          <Link href="/admin/products/bulk-upload">
-            <PillButton
-              variant="secondary"
-              size="sm"
-              icon={<Upload className="w-3.5 h-3.5" strokeWidth={1.5} />}
-            >
-              Bulk Upload CSV
-            </PillButton>
+          <Link
+            href="/admin/products/bulk-upload"
+            className="h-9 px-4 bg-white text-[#111111] border border-[#111111] hover:bg-[#F9FAFB] rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all"
+          >
+            <Upload className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Bulk Upload CSV</span>
           </Link>
-          <Link href="/admin/products/new">
-            <PillButton
-              variant="primary"
-              size="sm"
-              icon={<Plus className="w-3.5 h-3.5" strokeWidth={1.5} />}
-            >
-              Add Product
-            </PillButton>
+          <Link
+            href="/admin/products/new"
+            className="h-9 px-4 bg-[#111111] text-white hover:bg-[#222222] rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Add Product</span>
           </Link>
         </div>
       </div>

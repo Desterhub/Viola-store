@@ -33,33 +33,66 @@ export function useAuth() {
     }
   }, [supabase]);
 
+  const checkFallbackSession = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/session", { cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (data?.authenticated && data?.user) {
+        setUser(data.user as User);
+        setProfile(data.profile || { full_name: "Harsh", role: "admin" });
+        return true;
+      }
+    } catch {
+      // Ignore
+    }
+    return false;
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
       if (user) {
+        setUser(user);
         await fetchProfile(user.id);
-      } else {
+        return;
+      }
+      const hasFallback = await checkFallbackSession();
+      if (!hasFallback) {
+        setUser(null);
         setProfile(null);
       }
     } catch {
-      setUser(null);
-      setProfile(null);
+      const hasFallback = await checkFallbackSession();
+      if (!hasFallback) {
+        setUser(null);
+        setProfile(null);
+      }
     } finally {
       setLoading(false);
     }
-  }, [supabase, fetchProfile]);
+  }, [supabase, fetchProfile, checkFallbackSession]);
 
   useEffect(() => {
     refresh();
 
+    const handleAuthChanged = () => {
+      refresh();
+    };
+    window.addEventListener("viola-auth-changed", handleAuthChanged);
+
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      async (_event, session) => {
         const currentUser = session?.user ?? null;
-        setUser(currentUser);
         if (currentUser) {
+          setUser(currentUser);
           await fetchProfile(currentUser.id);
-        } else {
+          setLoading(false);
+          return;
+        }
+        const hasFallback = await checkFallbackSession();
+        if (!hasFallback) {
+          setUser(null);
           setProfile(null);
         }
         setLoading(false);
@@ -67,24 +100,30 @@ export function useAuth() {
     );
 
     return () => {
+      window.removeEventListener("viola-auth-changed", handleAuthChanged);
       authListener?.subscription?.unsubscribe();
     };
-  }, [supabase, refresh, fetchProfile]);
+  }, [supabase, refresh, fetchProfile, checkFallbackSession]);
 
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      await fetch("/api/auth/logout", { method: "POST" });
+      await supabase.auth.signOut().catch(() => {});
       setUser(null);
       setProfile(null);
       window.location.href = "/";
     } catch {
-      // Ignore
+      window.location.href = "/";
     }
   };
 
   const role = profile?.role || "customer";
   const isAdmin = role === "admin" || role === "staff";
-  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "User";
+  const displayName =
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.email?.split("@")[0] ||
+    "User";
 
   return {
     user,

@@ -55,16 +55,17 @@ function LoginForm() {
         return;
       }
 
-      // Synchronize session with browser client so localStorage & cookies are both active
+      // Synchronize session with browser client when Supabase session was issued
       if (data.session) {
         await supabase.auth.setSession(data.session);
-      } else if (data.email) {
+      } else if (data.email && !data.fallbackAdmin) {
         await supabase.auth.signInWithPassword({
           email: data.email,
           password,
         });
       }
 
+      window.dispatchEvent(new Event("viola-auth-changed"));
       toast.success("Welcome back to VIOLA");
 
       // Target redirect based on role
@@ -76,8 +77,7 @@ function LoginForm() {
         }
       }
 
-      router.push(destination);
-      router.refresh();
+      window.location.assign(destination);
     } catch {
       setErrorMsg("Unable to connect. Please check your credentials.");
       toast.error("Sign-in failed. Please try again.");

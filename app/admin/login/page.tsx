@@ -54,19 +54,19 @@ function AdminLoginForm() {
         return;
       }
 
-      // Synchronize session with browser client
+      // Synchronize session with browser client when Supabase session was issued
       if (data.session) {
         await supabase.auth.setSession(data.session);
-      } else if (data.email) {
+      } else if (data.email && !data.fallbackAdmin) {
         await supabase.auth.signInWithPassword({
           email: data.email,
           password,
         });
       }
 
+      window.dispatchEvent(new Event("viola-auth-changed"));
       toast.success("Welcome to VIOLA Admin Portal");
-      router.push(next);
-      router.refresh();
+      window.location.assign(next);
     } catch {
       setErrorMsg("An error occurred during authentication.");
       toast.error("Authentication failed. Please try again.");

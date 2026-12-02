@@ -33,19 +33,35 @@ export function AdminTopbar() {
             name: profile?.full_name || "Administrator",
             email: user.email || "",
           });
+          return;
         }
       } catch {
-        // Fallback
+        // Fallback to signed admin session
+      }
+
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.authenticated && data?.user) {
+            setAdminUser({
+              name: data.profile?.full_name || "Harsh",
+              email: data.user.email || "harsh@violaaudio.in",
+            });
+          }
+        }
+      } catch {
+        // Ignore
       }
     }
     loadAdminInfo();
   }, [supabase]);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    await supabase.auth.signOut().catch(() => {});
     toast.success("Logged out successfully");
-    router.push("/login");
-    router.refresh();
+    window.location.assign("/login");
   };
 
   return (

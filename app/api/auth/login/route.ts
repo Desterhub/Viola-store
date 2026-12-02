@@ -23,7 +23,7 @@ async function createFallbackAdminResponse() {
     success: true,
     email: ADMIN_EMAIL,
     role: "admin",
-    redirectUrl: "/admin",
+    redirectUrl: "/admin/dashboard",
     fallbackAdmin: true,
   });
 
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest) {
       return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
 
-    const fastFetch = createFastSupabaseFetch(1800);
+    const fastFetch = createFastSupabaseFetch(900);
     const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey, {
       global: { fetch: fastFetch },
     });
@@ -399,7 +399,7 @@ export async function POST(request: NextRequest) {
     }
 
     const role = profile?.role || "customer";
-    const redirectUrl = role === "admin" || role === "staff" ? "/admin" : "/";
+    const redirectUrl = role === "admin" || role === "staff" ? "/admin/dashboard" : "/";
 
     const response = NextResponse.json({
       success: true,

@@ -13,7 +13,7 @@ export default async function NewProductPage() {
   let brands: any[] = [];
 
   try {
-    const [catRes, brandRes] = await Promise.all([
+    const queryPromise = Promise.all([
       adminClient
         .from("categories")
         .select("id, name, slug, subcategories(id, name, slug)")
@@ -21,6 +21,12 @@ export default async function NewProductPage() {
         .order("sort_order"),
       adminClient.from("brands").select("id, name, slug").order("name"),
     ]);
+
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("New product metadata timeout")), 900)
+    );
+
+    const [catRes, brandRes] = await Promise.race([queryPromise, timeoutPromise]);
 
     if (catRes.data && catRes.data.length > 0) categories = catRes.data;
     if (brandRes.data && brandRes.data.length > 0) brands = brandRes.data;

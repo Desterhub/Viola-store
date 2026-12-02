@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const fastFetch = createFastSupabaseFetch(1800);
+    const fastFetch = createFastSupabaseFetch(900);
     const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey, {
       global: { fetch: fastFetch },
     });

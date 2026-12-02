@@ -54,7 +54,9 @@ export function Header() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    router.prefetch("/login");
+    router.prefetch("/signup");
+  }, [router]);
 
   // Close drawer and popovers cleanly once route navigation commits
   useEffect(() => {
@@ -237,7 +239,8 @@ export function Header() {
 
             {/* Account Icon */}
             <Link
-              href="/account/orders"
+              href={mounted && user ? "/account/orders" : "/login"}
+              prefetch={true}
               className="p-1.5 sm:p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
               aria-label="My Account"
             >

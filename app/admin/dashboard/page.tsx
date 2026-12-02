@@ -38,31 +38,32 @@ export default async function AdminDashboardPage() {
   let dbOrders: FallbackOrderRecord[] = [];
 
   try {
-    // 1. Fetch all orders with real values directly to guarantee 100% fresh, live totals
-    const { data: allOrders } = await supabase
-      .from("orders")
-      .select("id, order_number, email, total, status, placed_at, shipping_address")
-      .order("placed_at", { ascending: false });
+    const queryPromise = Promise.all([
+      supabase
+        .from("orders")
+        .select("id, order_number, email, total, status, placed_at, shipping_address")
+        .order("placed_at", { ascending: false }),
+      supabase.from("profiles").select("*", { count: "exact", head: true }),
+      supabase.from("products").select("*", { count: "exact", head: true }).lte("stock_qty", 5),
+    ]);
 
-    if (Array.isArray(allOrders)) {
-      dbOrders = allOrders as FallbackOrderRecord[];
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Dashboard Supabase timeout")), 900)
+    );
+
+    const [ordersRes, profilesRes, lowStockRes] = await Promise.race([
+      queryPromise,
+      timeoutPromise,
+    ]);
+
+    if (Array.isArray(ordersRes.data)) {
+      dbOrders = ordersRes.data as FallbackOrderRecord[];
     }
-
-    // 2. Customer accounts count
-    const { count: customerCount } = await supabase
-      .from("profiles")
-      .select("*", { count: "exact", head: true });
-    if (customerCount !== null) {
-      stats.customers_count = customerCount;
+    if (profilesRes.count !== null) {
+      stats.customers_count = profilesRes.count;
     }
-
-    // 3. Low-stock products count
-    const { count: lowStockCount } = await supabase
-      .from("products")
-      .select("*", { count: "exact", head: true })
-      .lte("stock_qty", 5);
-    if (lowStockCount !== null) {
-      stats.low_stock_count = lowStockCount;
+    if (lowStockRes.count !== null) {
+      stats.low_stock_count = lowStockRes.count;
     }
   } catch (err) {
     console.error("Dashboard data load error:", err);

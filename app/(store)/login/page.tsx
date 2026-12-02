@@ -70,10 +70,10 @@ function LoginForm() {
 
       // Target redirect based on role
       const isAdmin = data.role === "admin" || data.role === "staff";
-      let destination = isAdmin ? "/admin" : data.redirectUrl || "/";
+      let destination = isAdmin ? "/admin/dashboard" : data.redirectUrl || "/";
       if (nextParam && !nextParam.includes("/login")) {
         if (isAdmin || !nextParam.startsWith("/admin")) {
-          destination = nextParam;
+          destination = nextParam === "/admin" && isAdmin ? "/admin/dashboard" : nextParam;
         }
       }
 

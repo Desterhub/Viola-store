@@ -7,7 +7,7 @@ export const specItemSchema = z.object({
 
 export const productImageSchema = z.object({
   id: z.string().optional(),
-  url: z.string().url("Valid image URL is required"),
+  url: z.string().min(1, "Valid image URL is required"),
   public_id: z.string().default(""),
   alt: z.string().optional(),
   sort_order: z.number().default(0),

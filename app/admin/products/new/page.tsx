@@ -1,59 +1,72 @@
 import React from "react";
 import { ProductForm } from "@/components/admin/ProductForm";
-import { createClient } from "@/lib/supabase/server";
-
-// Fallback categories & brands if database is not yet connected
+import { createAdminClient } from "@/lib/supabase/admin";
 import { NAVIGATION_CATEGORIES } from "@/lib/constants/navigation";
+import { getAllCatalogProducts } from "@/lib/catalog/server";
+
+export const dynamic = "force-dynamic";
 
 export default async function NewProductPage() {
-  const supabase = await createClient();
+  const adminClient = createAdminClient();
 
   let categories: any[] = [];
   let brands: any[] = [];
 
   try {
-    const { data: catData } = await supabase
-      .from("categories")
-      .select("id, name, slug, subcategories(id, name, slug)")
-      .eq("is_active", true)
-      .order("sort_order");
+    const [catRes, brandRes] = await Promise.all([
+      adminClient
+        .from("categories")
+        .select("id, name, slug, subcategories(id, name, slug)")
+        .eq("is_active", true)
+        .order("sort_order"),
+      adminClient.from("brands").select("id, name, slug").order("name"),
+    ]);
 
-    const { data: brandData } = await supabase
-      .from("brands")
-      .select("id, name, slug")
-      .order("name");
-
-    if (catData && catData.length > 0) categories = catData;
-    if (brandData && brandData.length > 0) brands = brandData;
+    if (catRes.data && catRes.data.length > 0) categories = catRes.data;
+    if (brandRes.data && brandRes.data.length > 0) brands = brandRes.data;
   } catch {
-    // Fallback for initial development before database migration run
+    // Graceful fallback
   }
 
-  // Fallback defaults matching schema seed
-  if (categories.length === 0) {
-    categories = NAVIGATION_CATEGORIES.map((c, i) => ({
-      id: `cat-00${i + 1}`,
-      name: c.name,
-      slug: c.slug,
-      subcategories: c.subcategories.map((s, j) => ({
-        id: `sub-${i + 1}-00${j + 1}`,
-        name: s.name,
-        slug: s.slug,
-      })),
-    }));
-  }
+  // Merge all 9 NAVIGATION_CATEGORIES
+  const existingCatSlugs = new Set(categories.map((c) => c.slug));
+  NAVIGATION_CATEGORIES.forEach((c, i) => {
+    if (!existingCatSlugs.has(c.slug)) {
+      categories.push({
+        id: `cat-00${i + 1}`,
+        name: c.name,
+        slug: c.slug,
+        subcategories: c.subcategories.map((s, j) => ({
+          id: `sub-${i + 1}-00${j + 1}`,
+          name: s.name,
+          slug: s.slug,
+        })),
+      });
+    }
+  });
 
-  if (brands.length === 0) {
-    brands = [
-      { id: "b1", name: "KEF", slug: "kef" },
-      { id: "b2", name: "Bowers & Wilkins", slug: "bowers-wilkins" },
-      { id: "b3", name: "Marantz", slug: "marantz" },
-      { id: "b4", name: "Pro-Ject", slug: "pro-ject" },
-      { id: "b5", name: "Klipsch", slug: "klipsch" },
-      { id: "b6", name: "Denon", slug: "denon" },
-      { id: "b7", name: "Sony", slug: "sony" },
-    ];
-  }
+  // Ensure all curated catalog brands are selectable
+  const allProducts = await getAllCatalogProducts({ includeDrafts: true });
+  const brandSlugSet = new Set(brands.map((b) => b.slug?.toLowerCase()));
+  allProducts.forEach((p, idx) => {
+    if (p.brand_name) {
+      const slug =
+        p.brand_slug ||
+        p.brand_name
+          .toLowerCase()
+          .replace(/[^\w\s-]/g, "")
+          .replace(/\s+/g, "-");
+      if (!brandSlugSet.has(slug)) {
+        brandSlugSet.add(slug);
+        brands.push({
+          id: `b-cat-${idx + 1}`,
+          name: p.brand_name,
+          slug,
+        });
+      }
+    }
+  });
+  brands.sort((a, b) => a.name.localeCompare(b.name));
 
   return <ProductForm categories={categories} brands={brands} />;
 }

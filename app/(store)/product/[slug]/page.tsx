@@ -4,9 +4,13 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { ProductDetailClient } from "@/components/store/ProductDetailClient";
 import { ProductCard } from "@/components/store/ProductCard";
-import { createClient } from "@/lib/supabase/server";
-import fs from "fs";
-import path from "path";
+import {
+  getAllCatalogProducts,
+  getCatalogProductByIdOrSlug,
+} from "@/lib/catalog/server";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 interface Props {
   params: {
@@ -15,27 +19,9 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const supabase = await createClient();
-  let product: any = null;
-
-  try {
-    const { data } = await supabase
-      .from("products")
-      .select("name, short_description, main_image_url, brand:brands(name)")
-      .eq("slug", params.slug)
-      .maybeSingle();
-    product = data;
-  } catch {
-    // Fallback
-  }
-
-  if (!product) {
-    const demoPath = path.resolve(process.cwd(), "lib", "demo-products.json");
-    if (fs.existsSync(demoPath)) {
-      const demoList = JSON.parse(fs.readFileSync(demoPath, "utf8"));
-      product = demoList.find((p: any) => p.slug === params.slug);
-    }
-  }
+  const product = await getCatalogProductByIdOrSlug(params.slug, {
+    includeDrafts: false,
+  });
 
   if (!product) {
     return { title: "Product Not Found | VIOLA" };
@@ -43,7 +29,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `${product.name} | VIOLA Premium Audio`,
-    description: product.short_description || "High-fidelity audiophile gear curated by VIOLA.",
+    description:
+      product.short_description ||
+      "High-fidelity audiophile gear curated by VIOLA.",
     openGraph: {
       title: product.name,
       description: product.short_description,
@@ -53,66 +41,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const supabase = await createClient();
-  let product: any = null;
-  let relatedProducts: any[] = [];
-
-  try {
-    const { data: dbProduct } = await supabase
-      .from("products")
-      .select("*, brand:brands(name), category:categories(name, slug), subcategory:subcategories(name, slug)")
-      .eq("slug", params.slug)
-      .maybeSingle();
-
-    if (dbProduct) {
-      product = {
-        ...dbProduct,
-        brand_name: (dbProduct.brand as any)?.name,
-        category_name: (dbProduct.category as any)?.name,
-        category_slug: (dbProduct.category as any)?.slug,
-        subcategory_name: (dbProduct.subcategory as any)?.name,
-        subcategory_slug: (dbProduct.subcategory as any)?.slug,
-      };
-
-      // Fetch related
-      const { data: dbRelated } = await supabase
-        .from("products")
-        .select("id, name, slug, price_mrp, price_discounted, main_image_url, stock_qty, brand:brands(name)")
-        .neq("slug", params.slug)
-        .eq("status", "published")
-        .limit(4);
-
-      if (dbRelated) {
-        relatedProducts = dbRelated.map((p) => ({
-          ...p,
-          brand_name: (p.brand as any)?.name,
-        }));
-      }
-    }
-  } catch {
-    // Supabase fallback
-  }
-
-  // Fallback using demo products
-  if (!product) {
-    const demoPath = path.resolve(process.cwd(), "lib", "demo-products.json");
-    if (fs.existsSync(demoPath)) {
-      const demoList = JSON.parse(fs.readFileSync(demoPath, "utf8"));
-      product = demoList.find((p: any) => p.slug === params.slug);
-
-      if (product) {
-        relatedProducts = demoList
-          .filter((p: any) => p.slug !== params.slug)
-          .slice(0, 4);
-      }
-    }
-  }
+  const product = await getCatalogProductByIdOrSlug(params.slug, {
+    includeDrafts: false,
+  });
 
   if (!product) {
     notFound();
   }
 
-  // JSON-LD Schema
+  const allProducts = await getAllCatalogProducts({ includeDrafts: false });
+  const sameCategory = allProducts.filter(
+    (p) =>
+      p.slug !== product.slug &&
+      p.category_slug?.toLowerCase() === product.category_slug?.toLowerCase()
+  );
+  const others = allProducts.filter(
+    (p) =>
+      p.slug !== product.slug &&
+      p.category_slug?.toLowerCase() !== product.category_slug?.toLowerCase()
+  );
+  const relatedProducts = [...sameCategory, ...others].slice(0, 4);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -143,7 +92,6 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      {/* Schema Script */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -151,7 +99,6 @@ export default async function ProductPage({ params }: Props) {
 
       <ProductDetailClient product={product} />
 
-      {/* "You May Also Like" Recommendation Section matching Image 2 */}
       {relatedProducts.length > 0 && (
         <section className="pt-8 border-t border-[#E5E7EB]">
           <div className="flex items-center justify-between mb-6">

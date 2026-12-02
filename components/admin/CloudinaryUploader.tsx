@@ -158,6 +158,7 @@ export function CloudinaryUploader({ images, onChange }: CloudinaryUploaderProps
                   src={img.url}
                   alt={img.alt || `Product image ${index + 1}`}
                   fill
+                  unoptimized={img.url.startsWith("data:") || img.url.startsWith("http")}
                   className="object-contain"
                 />
               </div>

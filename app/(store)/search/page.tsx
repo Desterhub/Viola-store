@@ -1,9 +1,10 @@
 import React, { Suspense } from "react";
 import { Metadata } from "next";
 import { CatalogView } from "@/components/store/CatalogView";
-import { createClient } from "@/lib/supabase/server";
-import fs from "fs";
-import path from "path";
+import { getAllCatalogProducts } from "@/lib/catalog/server";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 interface Props {
   searchParams: {
@@ -21,40 +22,19 @@ export function generateMetadata({ searchParams }: Props): Metadata {
 
 export default async function SearchPage({ searchParams }: Props) {
   const query = searchParams.q?.trim() || "";
-  const supabase = await createClient();
   let products: any[] = [];
 
   if (query) {
-    try {
-      const { data: dbProducts } = await supabase
-        .from("products")
-        .select("id, name, slug, price_mrp, price_discounted, main_image_url, stock_qty, category_slug, subcategory_slug, brand:brands(name)")
-        .or(`name.ilike.%${query}%,short_description.ilike.%${query}%`)
-        .eq("status", "published");
-
-      if (dbProducts && dbProducts.length > 0) {
-        products = dbProducts.map((p) => ({
-          ...p,
-          brand_name: (p.brand as any)?.name,
-        }));
-      }
-    } catch {
-      // Supabase fallback
-    }
-
-    if (products.length === 0) {
-      const demoPath = path.resolve(process.cwd(), "lib", "demo-products.json");
-      if (fs.existsSync(demoPath)) {
-        const allDemo = JSON.parse(fs.readFileSync(demoPath, "utf8"));
-        const qLow = query.toLowerCase();
-        products = allDemo.filter(
-          (p: any) =>
-            p.name.toLowerCase().includes(qLow) ||
-            p.brand_name.toLowerCase().includes(qLow) ||
-            p.short_description?.toLowerCase().includes(qLow)
-        );
-      }
-    }
+    const allProducts = await getAllCatalogProducts({ includeDrafts: false });
+    const qLow = query.toLowerCase();
+    products = allProducts.filter(
+      (p) =>
+        p.name.toLowerCase().includes(qLow) ||
+        (p.brand_name || "").toLowerCase().includes(qLow) ||
+        (p.category_name || "").toLowerCase().includes(qLow) ||
+        (p.short_description || "").toLowerCase().includes(qLow) ||
+        (p.sku || "").toLowerCase().includes(qLow)
+    );
   }
 
   return (
@@ -76,6 +56,8 @@ export default async function SearchPage({ searchParams }: Props) {
             { label: "Search" },
           ]}
           initialProducts={products}
+          minPrice={5000}
+          maxPrice={1000000}
           isSearch={true}
         />
       </Suspense>

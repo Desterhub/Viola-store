@@ -173,39 +173,29 @@ export function ProductForm({
 
     setSaving(true);
     try {
-      const { id, images: imgList, ...dbPayload } = payload;
+      const selectedCatObj = categories.find((c) => c.id === categoryId);
+      const selectedSubObj = availableSubcategories.find((s) => s.id === subcategoryId);
+      const selectedBrandObj = brands.find((b) => b.id === brandId);
 
-      let productId = initialData?.id;
+      const apiPayload = {
+        ...payload,
+        id: initialData?.id,
+        category_slug: selectedCatObj?.slug,
+        category_name: selectedCatObj?.name,
+        subcategory_slug: selectedSubObj?.slug,
+        subcategory_name: selectedSubObj?.name,
+        brand_name: selectedBrandObj?.name,
+      };
 
-      if (isEdit && productId) {
-        const { error } = await supabase
-          .from("products")
-          .update(dbPayload)
-          .eq("id", productId);
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase
-          .from("products")
-          .insert(dbPayload)
-          .select("id")
-          .single();
-        if (error) throw error;
-        productId = data.id;
-      }
+      const res = await fetch("/api/admin/products", {
+        method: isEdit && initialData?.id ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(apiPayload),
+      });
 
-      // Sync product images
-      if (productId && images.length > 0) {
-        // Clear old images for simplicity or insert new ones
-        await supabase.from("product_images").delete().eq("product_id", productId);
-        const imagesToInsert = images.map((img, idx) => ({
-          product_id: productId,
-          url: img.url,
-          public_id: img.public_id || `img_${idx}`,
-          alt: `${name} - Image ${idx + 1}`,
-          sort_order: idx,
-          is_main: img.is_main || idx === 0,
-        }));
-        await supabase.from("product_images").insert(imagesToInsert);
+      const resJson = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(resJson.error || "Failed to save product.");
       }
 
       toast.success(

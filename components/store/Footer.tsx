@@ -26,8 +26,8 @@ export function Footer() {
             </h4>
             <ul className="space-y-1.5 text-[12px] text-[#6B7280]">
               <li>
-                <Link href="/shop/amplifiers" className="hover:text-[#111111] transition-colors">
-                  Amplifiers
+                <Link href="/shop/projectors" className="hover:text-[#111111] transition-colors">
+                  Projectors
                 </Link>
               </li>
               <li>
@@ -36,18 +36,38 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/shop/amplifiers" className="hover:text-[#111111] transition-colors">
+                  Amplifiers
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop/streamers" className="hover:text-[#111111] transition-colors">
+                  Streamers
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop/av-receivers" className="hover:text-[#111111] transition-colors">
+                  AV Receivers
+                </Link>
+              </li>
+              <li>
                 <Link href="/shop/speakers" className="hover:text-[#111111] transition-colors">
                   Speakers
                 </Link>
               </li>
               <li>
-                <Link href="/shop/woofers" className="hover:text-[#111111] transition-colors">
-                  Woofers
+                <Link href="/shop/subwoofers" className="hover:text-[#111111] transition-colors">
+                  Subwoofers
                 </Link>
               </li>
               <li>
-                <Link href="/shop/subwoofers" className="hover:text-[#111111] transition-colors">
-                  Subwoofers
+                <Link href="/shop/home-automation" className="hover:text-[#111111] transition-colors">
+                  Home Automation
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop/cables" className="hover:text-[#111111] transition-colors">
+                  Cables
                 </Link>
               </li>
             </ul>

@@ -57,12 +57,7 @@ export function CatalogView({
   const searchParams = useSearchParams();
 
   const currentSub = searchParams.get("sub") || "all";
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
-  const [showAllBrands, setShowAllBrands] = useState(false);
-  const [priceLimit, setPriceLimit] = useState<number>(maxPrice);
-  const [onlyInStock, setOnlyInStock] = useState(false);
-  const [sortBy, setSortBy] = useState<string>("featured");
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const initialBrandParam = searchParams.get("brand") || "";
 
   // Compute brands dynamically if not provided
   const brandsList = useMemo(() => {
@@ -73,6 +68,23 @@ export function CatalogView({
     });
     return Array.from(set);
   }, [availableBrands, initialProducts]);
+
+  // Pre-select brand when arriving via ?brand=slug (e.g. from Hero marquee)
+  const matchedInitialBrands = useMemo(() => {
+    if (!initialBrandParam) return [];
+    const paramLow = initialBrandParam.toLowerCase();
+    return brandsList.filter((b) => {
+      const bSlug = b.toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-");
+      return b.toLowerCase() === paramLow || bSlug === paramLow || bSlug.includes(paramLow);
+    });
+  }, [initialBrandParam, brandsList]);
+
+  const [selectedBrands, setSelectedBrands] = useState<string[]>(matchedInitialBrands);
+  const [showAllBrands, setShowAllBrands] = useState(false);
+  const [priceLimit, setPriceLimit] = useState<number>(maxPrice);
+  const [onlyInStock, setOnlyInStock] = useState(false);
+  const [sortBy, setSortBy] = useState<string>("featured");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Filter products client-side for smooth interaction
   const filteredProducts = useMemo(() => {

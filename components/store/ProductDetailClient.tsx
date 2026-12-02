@@ -228,6 +228,10 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
                   src={gallery[activeImageIndex] || "/images/demo/marantz-pm7000n.jpg"}
                   alt={product.name}
                   fill
+                  unoptimized={
+                    (gallery[activeImageIndex] || "").startsWith("data:") ||
+                    (gallery[activeImageIndex] || "").startsWith("http")
+                  }
                   priority
                   sizes="(max-width: 1024px) 100vw, 550px"
                   className="object-contain p-4 group-hover:scale-110 transition-transform duration-500 ease-out"
@@ -251,6 +255,7 @@ export function ProductDetailClient({ product }: { product: ProductData }) {
                         src={imgUrl}
                         alt={`Thumbnail ${idx + 1}`}
                         fill
+                        unoptimized={imgUrl.startsWith("data:") || imgUrl.startsWith("http")}
                         sizes="100px"
                         className="object-contain p-1"
                       />

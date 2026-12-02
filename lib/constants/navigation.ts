@@ -12,16 +12,14 @@ export interface CategoryNav {
 
 export const NAVIGATION_CATEGORIES: CategoryNav[] = [
   {
-    name: "Amplifiers",
-    slug: "amplifiers",
-    icon_key: "amplifier",
+    name: "Projectors",
+    slug: "projectors",
+    icon_key: "projector",
     subcategories: [
-      { name: "Integrated Amplifiers", slug: "integrated-amplifiers" },
-      { name: "Power Amplifiers", slug: "power-amplifiers" },
-      { name: "Pre-Amplifiers", slug: "pre-amplifiers" },
-      { name: "Stereo / AV Receivers", slug: "stereo-av-receivers" },
-      { name: "Tube Amplifiers", slug: "tube-amplifiers" },
-      { name: "Phono Stages", slug: "phono-stages" },
+      { name: "4K Laser Projectors", slug: "4k-laser" },
+      { name: "Home Cinema UHD", slug: "home-cinema-uhd" },
+      { name: "Ultra Short Throw", slug: "ultra-short-throw" },
+      { name: "Native 4K D-ILA", slug: "native-4k" },
     ],
   },
   {
@@ -32,8 +30,39 @@ export const NAVIGATION_CATEGORIES: CategoryNav[] = [
       { name: "Belt-Drive", slug: "belt-drive" },
       { name: "Direct-Drive", slug: "direct-drive" },
       { name: "Automatic", slug: "automatic" },
-      { name: "DJ Turntables", slug: "dj-turntables" },
+      { name: "Reference Manual", slug: "reference-manual" },
       { name: "Turntable Accessories", slug: "turntable-accessories" },
+    ],
+  },
+  {
+    name: "Amplifiers",
+    slug: "amplifiers",
+    icon_key: "amplifier",
+    subcategories: [
+      { name: "Pro Power Amplifiers", slug: "pro-power-amplifiers" },
+      { name: "DSP Amplifiers", slug: "dsp-amplifiers" },
+      { name: "Touring & Install Amps", slug: "touring-install-amps" },
+      { name: "Integrated Amplifiers", slug: "integrated-amplifiers" },
+    ],
+  },
+  {
+    name: "Streamers",
+    slug: "streamers",
+    icon_key: "streamer",
+    subcategories: [
+      { name: "Multi-Zone Streamers", slug: "multi-zone-streamers" },
+      { name: "Network Music Players", slug: "network-music-players" },
+      { name: "DAC Streamers", slug: "dac-streamers" },
+    ],
+  },
+  {
+    name: "AV Receivers",
+    slug: "av-receivers",
+    icon_key: "av-receiver",
+    subcategories: [
+      { name: "7.2 Channel Receivers", slug: "7-2-channel" },
+      { name: "9.4 Channel Receivers", slug: "9-4-channel" },
+      { name: "Flagship Multi-Channel", slug: "flagship-av" },
     ],
   },
   {
@@ -46,19 +75,7 @@ export const NAVIGATION_CATEGORIES: CategoryNav[] = [
       { name: "Center Channel", slug: "center-channel" },
       { name: "Surround / Satellite", slug: "surround-satellite" },
       { name: "In-Wall / In-Ceiling", slug: "in-wall-in-ceiling" },
-      { name: "Outdoor", slug: "outdoor" },
-      { name: "Portable / Bluetooth", slug: "portable-bluetooth" },
-    ],
-  },
-  {
-    name: "Woofers",
-    slug: "woofers",
-    icon_key: "woofer",
-    subcategories: [
-      { name: "Component Woofers", slug: "component-woofers" },
-      { name: "Coaxial Woofers", slug: "coaxial-woofers" },
-      { name: "Car Woofers", slug: "car-woofers" },
-      { name: "Home Theater Woofers", slug: "home-theater-woofers" },
+      { name: "Active & Wireless", slug: "active-wireless" },
     ],
   },
   {
@@ -66,11 +83,32 @@ export const NAVIGATION_CATEGORIES: CategoryNav[] = [
     slug: "subwoofers",
     icon_key: "subwoofer",
     subcategories: [
+      { name: "Sealed Reference", slug: "sealed-reference" },
+      { name: "Ported Cinema", slug: "ported-cinema" },
       { name: "Powered / Active", slug: "powered-active" },
-      { name: "Passive", slug: "passive" },
-      { name: "Car Subwoofers", slug: "car-subwoofers" },
-      { name: "Home Theater Subwoofers", slug: "home-theater-subwoofers" },
       { name: "Compact / Slim", slug: "compact-slim" },
+    ],
+  },
+  {
+    name: "Home Automation",
+    slug: "home-automation",
+    icon_key: "home-automation",
+    subcategories: [
+      { name: "Touch Panels & Hubs", slug: "touch-panels-hubs" },
+      { name: "Lighting Automation", slug: "lighting-automation" },
+      { name: "Smart Gate & Shade", slug: "smart-gate-shade" },
+      { name: "Retrofit Controllers", slug: "retrofit-controllers" },
+    ],
+  },
+  {
+    name: "Cables",
+    slug: "cables",
+    icon_key: "cables",
+    subcategories: [
+      { name: "Speaker Cables", slug: "speaker-cables" },
+      { name: "HDMI & Digital", slug: "hdmi-digital" },
+      { name: "RCA & Interconnects", slug: "rca-interconnects" },
+      { name: "Subwoofer Cables", slug: "subwoofer-cables" },
     ],
   },
 ];

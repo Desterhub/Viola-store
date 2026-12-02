@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { CatalogView } from "@/components/store/CatalogView";
 import { NAVIGATION_CATEGORIES } from "@/lib/constants/navigation";
-import { createClient } from "@/lib/supabase/server";
-import fs from "fs";
-import path from "path";
+import { getAllCatalogProducts } from "@/lib/catalog/server";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 interface Props {
   params: {
@@ -33,45 +34,19 @@ export default async function CategoryPage({ params }: Props) {
     notFound();
   }
 
-  const supabase = await createClient();
-  let products: any[] = [];
-  let brands: string[] = [];
-
-  try {
-    const { data: dbProducts } = await supabase
-      .from("products")
-      .select("id, name, slug, price_mrp, price_discounted, main_image_url, stock_qty, category_slug, subcategory_slug, brand:brands(name)")
-      .eq("category_slug", params.category)
-      .eq("status", "published");
-
-    if (dbProducts && dbProducts.length > 0) {
-      products = dbProducts.map((p) => ({
-        ...p,
-        brand_name: (p.brand as any)?.name,
-      }));
-    }
-  } catch {
-    // Supabase query failed or not seeded
-  }
-
-  // Fallback using demo products
-  if (products.length === 0) {
-    const demoPath = path.resolve(process.cwd(), "lib", "demo-products.json");
-    if (fs.existsSync(demoPath)) {
-      const allDemo = JSON.parse(fs.readFileSync(demoPath, "utf8"));
-      // Filter by category or fallback to audiophile products
-      const matched = allDemo.filter(
-        (p: any) => p.category_slug === params.category
-      );
-      products = matched.length > 0 ? matched : allDemo.slice(0, 9);
-    }
-  }
+  const allProducts = await getAllCatalogProducts({ includeDrafts: false });
+  const products = allProducts.filter(
+    (p) => p.category_slug?.toLowerCase() === categoryConfig.slug.toLowerCase()
+  );
 
   const brandsSet = new Set<string>();
+  let maxComputedPrice = 500000;
   products.forEach((p) => {
     if (p.brand_name) brandsSet.add(p.brand_name);
+    const effective = p.price_discounted || p.price_mrp || 0;
+    if (effective > maxComputedPrice) maxComputedPrice = effective;
   });
-  brands = Array.from(brandsSet);
+  const brands = Array.from(brandsSet);
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
@@ -88,8 +63,8 @@ export default async function CategoryPage({ params }: Props) {
           subcategories={categoryConfig.subcategories}
           initialProducts={products}
           availableBrands={brands}
-          minPrice={10000}
-          maxPrice={500000}
+          minPrice={5000}
+          maxPrice={Math.ceil(maxComputedPrice / 50000) * 50000}
         />
       </Suspense>
     </div>

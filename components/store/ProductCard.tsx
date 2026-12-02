@@ -128,6 +128,10 @@ export function ProductCard({
               src={mainImageUrl}
               alt={name}
               fill
+              unoptimized={
+                mainImageUrl.startsWith("data:") ||
+                mainImageUrl.startsWith("http")
+              }
               sizes="(max-width: 768px) 50vw, 260px"
               className="object-contain p-1.5 group-hover:scale-105 transition-transform duration-300"
             />

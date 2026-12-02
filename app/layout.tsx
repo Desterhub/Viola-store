@@ -13,7 +13,7 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   title: "VIOLA | Premium Audio Store",
-  description: "Curated premium audio systems: Amplifiers, Turntables, Speakers, Woofers, and Subwoofers. For a More Meaningful Everyday.",
+  description: "Curated premium audio & AV systems: Projectors, Turntables, Amplifiers, Streamers, AV Receivers, Speakers, Subwoofers, Home Automation, and Cables.",
 };
 
 export default function RootLayout({

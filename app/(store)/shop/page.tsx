@@ -2,9 +2,10 @@ import React, { Suspense } from "react";
 import { Metadata } from "next";
 import { CatalogView } from "@/components/store/CatalogView";
 import { NAVIGATION_CATEGORIES } from "@/lib/constants/navigation";
-import { createClient } from "@/lib/supabase/server";
-import fs from "fs";
-import path from "path";
+import { getAllCatalogProducts } from "@/lib/catalog/server";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Shop All Products | VIOLA Premium Audio",
@@ -12,39 +13,16 @@ export const metadata: Metadata = {
 };
 
 export default async function ShopAllPage() {
-  const supabase = await createClient();
-  let products: any[] = [];
-  let brands: string[] = [];
-
-  try {
-    const { data: dbProducts } = await supabase
-      .from("products")
-      .select("id, name, slug, price_mrp, price_discounted, main_image_url, stock_qty, category_slug, subcategory_slug, brand:brands(name)")
-      .eq("status", "published");
-
-    if (dbProducts && dbProducts.length > 0) {
-      products = dbProducts.map((p) => ({
-        ...p,
-        brand_name: (p.brand as any)?.name,
-      }));
-    }
-  } catch {
-    // Supabase query failed or not seeded
-  }
-
-  // Fallback to demo products
-  if (products.length === 0) {
-    const demoPath = path.resolve(process.cwd(), "lib", "demo-products.json");
-    if (fs.existsSync(demoPath)) {
-      products = JSON.parse(fs.readFileSync(demoPath, "utf8"));
-    }
-  }
+  const products = await getAllCatalogProducts({ includeDrafts: false });
 
   const brandsSet = new Set<string>();
+  let maxComputedPrice = 500000;
   products.forEach((p) => {
     if (p.brand_name) brandsSet.add(p.brand_name);
+    const effective = p.price_discounted || p.price_mrp || 0;
+    if (effective > maxComputedPrice) maxComputedPrice = effective;
   });
-  brands = Array.from(brandsSet);
+  const brands = Array.from(brandsSet);
 
   const allSubcategories = NAVIGATION_CATEGORIES.flatMap((c) => c.subcategories);
 
@@ -52,18 +30,18 @@ export default async function ShopAllPage() {
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <Suspense fallback={<div className="py-20 text-center text-sm text-[#6B7280]">Loading catalog...</div>}>
         <CatalogView
-          title="All Audio Gear"
-          description="From your first turntable to reference home theater sound, explore our curated portfolio."
+          title="All Audio & AV Gear"
+          description="From 4K home cinema projectors and audiophile speakers to custom smart automation and interconnects."
           bannerImage="/images/hero.jpg"
           breadcrumb={[
             { label: "Home", href: "/" },
             { label: "Shop All" },
           ]}
-          subcategories={allSubcategories.slice(0, 8)}
+          subcategories={allSubcategories.slice(0, 10)}
           initialProducts={products}
           availableBrands={brands}
-          minPrice={10000}
-          maxPrice={500000}
+          minPrice={5000}
+          maxPrice={Math.ceil(maxComputedPrice / 50000) * 50000}
         />
       </Suspense>
     </div>

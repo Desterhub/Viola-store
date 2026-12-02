@@ -20,6 +20,9 @@ import {
 import { getAudioCategoryIcon } from "@/components/common/AudioIcons";
 import { createClient } from "@/lib/supabase/server";
 import { HeroMotionSpeaker } from "@/components/store/HeroMotionSpeaker";
+import { NAVIGATION_CATEGORIES } from "@/lib/constants/navigation";
+
+export const dynamic = "force-dynamic";
 
 // Curated monochrome brands strip for Hero section
 const HOME_BRANDS = [
@@ -48,13 +51,12 @@ const REMOVED_HERO_BRAND_SLUGS = new Set([
   "jbl",
 ]);
 
-const CATEGORIES_DATA = [
-  { name: "Amplifiers", slug: "amplifiers", icon_key: "amplifier", isFirst: true },
-  { name: "Turntables", slug: "turntables", icon_key: "turntable", isFirst: false },
-  { name: "Speakers", slug: "speakers", icon_key: "speaker", isFirst: false },
-  { name: "Woofers", slug: "woofers", icon_key: "woofer", isFirst: false },
-  { name: "Subwoofers", slug: "subwoofers", icon_key: "subwoofer", isFirst: false },
-];
+const CATEGORIES_DATA = NAVIGATION_CATEGORIES.map((c, idx) => ({
+  name: c.name,
+  slug: c.slug,
+  icon_key: c.icon_key,
+  isFirst: idx === 0,
+}));
 
 // Curated living spaces showing where products live, how they are placed, and acoustic synergy
 const LISTENING_SPACES = [
@@ -102,11 +104,11 @@ const LISTENING_SPACES = [
     title: "Architectural & Outdoor Oasis",
     tagline: "Seamless acoustic dispersion without intrusive footprints.",
     placement: "Recess coaxial drivers flush into ceiling bays for uniform 360° coverage; mount weather-sealed speakers under patio eaves.",
-    recommendedGear: "In-Ceiling Woofers + All-Weather Speakers",
+    recommendedGear: "In-Ceiling Architectural Speakers + Streamers",
     roomSize: "Indoor / Outdoor Multi-Zone",
     synergy: "Invisible Architecture & Weatherproof Hi-Fi",
-    categorySlug: "woofers",
-    filterParam: "sub=component-woofers",
+    categorySlug: "speakers",
+    filterParam: "sub=in-wall-in-ceiling",
     icon: Layers,
     image: "/images/spaces/outdoor_oasis.jpg",
   },
@@ -220,7 +222,7 @@ export default async function HomePage() {
       {/* 1. HERO SECTION - Full-width, moving speaker loop video + acoustic excursion motion */}
       <HeroMotionSpeaker brandsList={brandsList} posterImage={heroBannerImage} />
 
-      {/* 2. SHOP BY CATEGORY - 5 Warm Alabaster Tiles */}
+      {/* 2. SHOP BY CATEGORY - 9 Warm Alabaster Tiles */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6">
         <div className="section-heading-wrapper mb-6">
           <h2 className="text-[24px] font-medium text-[#181614] tracking-tight text-center">
@@ -229,19 +231,19 @@ export default async function HomePage() {
           <div className="w-[40px] h-[2px] bg-gold rounded-full mt-2" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2.5 sm:gap-3">
           {CATEGORIES_DATA.map((cat) => (
             <Link
               key={cat.slug}
               href={`/shop/${cat.slug}`}
-              className={`group bg-[#F9F7F3] rounded-2xl h-[118px] sm:h-[126px] p-4 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-gold hover:bg-[#F3EFE7] hover:shadow-subtle ${
+              className={`group bg-[#F9F7F3] rounded-2xl h-[112px] sm:h-[118px] p-2.5 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-gold hover:bg-[#F3EFE7] hover:shadow-subtle ${
                 cat.isFirst ? "border border-gold" : "border border-[#EBE5DB]"
               }`}
             >
               <div className="text-[#181614] group-hover:scale-105 transition-transform duration-200 mb-2">
-                {getAudioCategoryIcon(cat.icon_key, "w-[50px] h-[50px]")}
+                {getAudioCategoryIcon(cat.icon_key, "w-[42px] h-[42px]")}
               </div>
-              <span className="text-[14px] sm:text-[15px] font-normal text-[#181614] tracking-tight">
+              <span className="text-[12px] sm:text-[12.5px] font-normal text-[#181614] tracking-tight leading-tight">
                 {cat.name}
               </span>
             </Link>

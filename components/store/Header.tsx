@@ -99,18 +99,18 @@ export function Header() {
             </button>
           </div>
 
-          {/* Desktop Center Navigation - 14px weight 400 */}
-          <nav className="hidden lg:flex items-center gap-8 text-[14px] font-normal text-[#111111]">
+          {/* Desktop Center Navigation - compact spacing for 9 categories */}
+          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[12.5px] xl:text-[13.5px] font-normal text-[#111111]">
             {NAVIGATION_CATEGORIES.map((cat) => (
               <div
                 key={cat.slug}
-                className="relative py-5"
+                className="relative py-5 shrink-0"
                 onMouseEnter={() => setActiveCategoryHover(cat.slug)}
                 onMouseLeave={() => setActiveCategoryHover(null)}
               >
                 <Link
                   href={`/shop/${cat.slug}`}
-                  className="transition-colors hover:text-gold flex items-center gap-1 font-normal"
+                  className="transition-colors hover:text-gold flex items-center gap-1 font-normal whitespace-nowrap"
                 >
                   {cat.name}
                 </Link>

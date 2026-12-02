@@ -171,26 +171,49 @@ export function HeroMotionSpeaker({
           </p>
         </div>
 
-        {/* Bottom of Hero: Brand Logos Row and View all Brands CTA */}
+        {/* Bottom of Hero: Continuous Right-to-Left Brand Marquee and View all Brands CTA */}
         <div className="pt-2 sm:pt-2.5 border-t border-white/10 flex items-center justify-between gap-3 mt-1.5 sm:mt-2">
-          <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar py-0.5">
-            {brandsList.map((brand) => (
-              <div key={brand.slug} className="shrink-0 flex items-center">
-                {brand.logo_url ? (
-                  <Image
-                    src={brand.logo_url}
-                    alt={brand.name}
-                    width={70}
-                    height={18}
-                    className="h-[16px] sm:h-[18px] w-auto object-contain grayscale brightness-0 invert opacity-85 hover:opacity-100 transition-opacity"
-                  />
-                ) : (
-                  <span className="text-[11px] sm:text-[12px] font-medium uppercase tracking-[0.08em] text-white/90 hover:text-white transition-colors whitespace-nowrap">
-                    {brand.name}
-                  </span>
-                )}
-              </div>
-            ))}
+          <div
+            className="flex-1 min-w-0 overflow-hidden relative py-0.5 group"
+            style={{
+              WebkitMaskImage:
+                "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
+              maskImage:
+                "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
+            }}
+          >
+            <div className="flex w-max items-center animate-brand-marquee group-hover:[animation-play-state:paused]">
+              {[0, 1].map((copyIdx) => (
+                <div
+                  key={copyIdx}
+                  aria-hidden={copyIdx === 1}
+                  className="flex shrink-0 items-center gap-6 sm:gap-9 pr-6 sm:pr-9"
+                >
+                  {brandsList.map((brand) => (
+                    <Link
+                      key={`${copyIdx}-${brand.slug}`}
+                      href={`/shop?brand=${brand.slug}`}
+                      tabIndex={copyIdx === 1 ? -1 : undefined}
+                      className="shrink-0 flex items-center"
+                    >
+                      {brand.logo_url ? (
+                        <Image
+                          src={brand.logo_url}
+                          alt={brand.name}
+                          width={70}
+                          height={18}
+                          className="h-[16px] sm:h-[18px] w-auto object-contain grayscale brightness-0 invert opacity-85 hover:opacity-100 transition-opacity"
+                        />
+                      ) : (
+                        <span className="text-[11px] sm:text-[12px] font-medium uppercase tracking-[0.08em] text-white/90 hover:text-white transition-colors whitespace-nowrap">
+                          {brand.name}
+                        </span>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* White pill "View all Brands →" */}

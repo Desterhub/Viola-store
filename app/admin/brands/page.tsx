@@ -18,13 +18,15 @@ const INITIAL_BRANDS: BrandItem[] = [
   { id: "2", name: "KEF", slug: "kef", show_on_home: true },
   { id: "3", name: "Marantz", slug: "marantz", show_on_home: true },
   { id: "4", name: "Denon", slug: "denon", show_on_home: true },
-  { id: "5", name: "Sony", slug: "sony", show_on_home: true },
-  { id: "6", name: "Technics", slug: "technics", show_on_home: true },
-  { id: "7", name: "Audio-Technica", slug: "audio-technica", show_on_home: true },
-  { id: "8", name: "JBL", slug: "jbl", show_on_home: true },
-  { id: "9", name: "Yamaha", slug: "yamaha", show_on_home: true },
-  { id: "10", name: "Klipsch", slug: "klipsch", show_on_home: true },
-  { id: "11", name: "Pro-Ject", slug: "pro-ject", show_on_home: true },
+  { id: "5", name: "Klipsch", slug: "klipsch", show_on_home: true },
+  { id: "6", name: "Pure Acoustics", slug: "pure-acoustics", show_on_home: true },
+  { id: "7", name: "Argon Audio", slug: "argon-audio", show_on_home: true },
+  { id: "8", name: "Morel", slug: "morel", show_on_home: true },
+  { id: "9", name: "Mission", slug: "mission", show_on_home: true },
+  { id: "10", name: "Polk Audio", slug: "polk-audio", show_on_home: true },
+  { id: "11", name: "Pylon Audio", slug: "pylon-audio", show_on_home: true },
+  { id: "12", name: "Heco", slug: "heco", show_on_home: true },
+  { id: "13", name: "Magnat", slug: "magnat", show_on_home: true },
 ];
 
 export default function AdminBrandsPage() {

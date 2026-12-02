@@ -21,20 +21,32 @@ import { getAudioCategoryIcon } from "@/components/common/AudioIcons";
 import { createClient } from "@/lib/supabase/server";
 import { HeroMotionSpeaker } from "@/components/store/HeroMotionSpeaker";
 
-// Fallback monochrome brands matching Image 1
+// Curated monochrome brands strip for Hero section
 const HOME_BRANDS = [
   { name: "B&O", slug: "bang-olufsen", logo_url: null },
   { name: "KEF", slug: "kef", logo_url: null },
   { name: "Marantz", slug: "marantz", logo_url: null },
   { name: "Denon", slug: "denon", logo_url: null },
-  { name: "Sony", slug: "sony", logo_url: null },
-  { name: "Technics", slug: "technics", logo_url: null },
-  { name: "Audio-Technica", slug: "audio-technica", logo_url: null },
-  { name: "JBL", slug: "jbl", logo_url: null },
-  { name: "Yamaha", slug: "yamaha", logo_url: null },
   { name: "Klipsch", slug: "klipsch", logo_url: null },
-  { name: "Pro-Ject", slug: "pro-ject", logo_url: null },
+  { name: "Pure Acoustics", slug: "pure-acoustics", logo_url: null },
+  { name: "Argon Audio", slug: "argon-audio", logo_url: null },
+  { name: "Morel", slug: "morel", logo_url: null },
+  { name: "Mission", slug: "mission", logo_url: null },
+  { name: "Polk Audio", slug: "polk-audio", logo_url: null },
+  { name: "Pylon Audio", slug: "pylon-audio", logo_url: null },
+  { name: "Heco", slug: "heco", logo_url: null },
+  { name: "Magnat", slug: "magnat", logo_url: null },
 ];
+
+const REMOVED_HERO_BRAND_SLUGS = new Set([
+  "yamaha",
+  "sony",
+  "technics",
+  "pro-ject",
+  "project",
+  "audio-technica",
+  "jbl",
+]);
 
 const CATEGORIES_DATA = [
   { name: "Amplifiers", slug: "amplifiers", icon_key: "amplifier", isFirst: true },
@@ -163,7 +175,21 @@ export default async function HomePage() {
       .eq("show_on_home", true)
       .order("sort_order");
     if (dbBrands && dbBrands.length > 0) {
-      brandsList = dbBrands;
+      const filteredDbBrands = dbBrands.filter(
+        (b) =>
+          !REMOVED_HERO_BRAND_SLUGS.has(b.slug.toLowerCase()) &&
+          !REMOVED_HERO_BRAND_SLUGS.has(b.name.toLowerCase())
+      );
+      const dbBySlug = new Map(filteredDbBrands.map((b) => [b.slug.toLowerCase(), b]));
+      const mergedCurated = HOME_BRANDS.map((brand) => {
+        const match = dbBySlug.get(brand.slug.toLowerCase());
+        return match ? { ...brand, logo_url: match.logo_url } : brand;
+      });
+      const curatedSlugs = new Set(HOME_BRANDS.map((b) => b.slug.toLowerCase()));
+      const extraAdminBrands = filteredDbBrands.filter(
+        (b) => !curatedSlugs.has(b.slug.toLowerCase())
+      );
+      brandsList = [...mergedCurated, ...extraAdminBrands];
     }
 
     const { data: heroContent } = await supabase

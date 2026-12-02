@@ -98,3 +98,17 @@
   50% { transform: scale(1.02); }
   100% { transform: scale(0.99); }
 }
+
+@keyframes brandMarquee {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-brand-marquee {
+  animation: brandMarquee 30s linear infinite;
+  will-change: transform;
+}

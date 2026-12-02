@@ -28,7 +28,16 @@ export default function WarrantyPage() {
 
       <h2 className="text-lg font-medium text-[#111111] pt-3">How to Claim Warranty</h2>
       <p>
-        Simply contact our concierge team at <a href="mailto:redefineaudio@gmail.com" className="underline">redefineaudio@gmail.com</a> or call <a href="tel:+918424034536" className="underline">+91 84240 34536</a> with your invoice number. Our team will coordinate with the respective national brand service center on your behalf.
+        Simply contact our concierge team at <a href="mailto:redefineaudio@gmail.com" className="underline">redefineaudio@gmail.com</a> or message us directly on WhatsApp at{" "}
+        <a
+          href="https://wa.me/918424034536?text=Hello%20VIOLA%20Audio%2C%20I%20need%20help%20with%20a%20warranty%20claim."
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#15803D] font-medium underline"
+        >
+          +91 84240 34536
+        </a>{" "}
+        with your invoice number. Our team will coordinate with the respective national brand service center on your behalf.
       </p>
     </ContentPageShell>
   );

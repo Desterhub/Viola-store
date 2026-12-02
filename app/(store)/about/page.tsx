@@ -32,7 +32,15 @@ export default function AboutPage() {
         <p className="text-xs text-[#4B5563] leading-relaxed">
           VIOLA Audio Flagship Studio, Bandra West, Mumbai, Maharashtra 400050.<br />
           Open Monday to Saturday: 11:00 AM – 8:40 PM • Sunday: 11:00 AM – 6:00 PM.<br />
-          Email: redefineaudio@gmail.com • Phone: +91 84240 34536
+          Email: <a href="mailto:redefineaudio@gmail.com" className="underline">redefineaudio@gmail.com</a> • WhatsApp / Phone:{" "}
+          <a
+            href="https://wa.me/918424034536?text=Hello%20VIOLA%20Audio%2C%20I%20would%20like%20assistance%20regarding%20your%20audio%20systems."
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#15803D] font-medium underline"
+          >
+            +91 84240 34536 (Chat on WhatsApp)
+          </a>
         </p>
       </div>
     </ContentPageShell>

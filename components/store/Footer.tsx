@@ -1,11 +1,14 @@
 import React from "react";
 import Link from "next/link";
-import { Mail, Phone, MapPin, Clock, Instagram, Youtube, Facebook } from "lucide-react";
+import { Mail, Phone, MapPin, Clock, MessageCircle, Instagram, Youtube, Facebook } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
+
+const WHATSAPP_URL =
+  "https://wa.me/918424034536?text=Hello%20VIOLA%20Audio%2C%20I%20would%20like%20assistance%20regarding%20your%20audio%20systems.";
 
 export function Footer() {
   return (
-    <footer className="w-full bg-[#F8F6F2] border-t border-[#EBE5DB] py-10 mt-auto">
+    <footer className="w-full overflow-x-clip bg-[#F8F6F2] border-t border-[#EBE5DB] py-10 mt-auto">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* Six blocks in one row on desktop, 2-col on mobile */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 pb-8 border-b border-[#EBE5DB]">
@@ -142,27 +145,39 @@ export function Footer() {
           </div>
 
           {/* 5. Get in Touch */}
-          <div className="space-y-2.5">
+          <div className="col-span-2 sm:col-span-1 space-y-2.5 min-w-0">
             <h4 className="text-[13px] font-semibold text-[#111111]">
               Get in Touch
             </h4>
             <ul className="space-y-2 text-[12px] text-[#6B7280]">
-              <li className="flex items-center gap-2">
+              <li className="flex items-center gap-2 min-w-0">
                 <Mail className="w-3.5 h-3.5 text-[#111111] shrink-0" strokeWidth={1.25} />
                 <a
                   href="mailto:redefineaudio@gmail.com"
-                  className="hover:text-[#111111] transition-colors truncate"
+                  className="hover:text-[#111111] transition-colors break-all"
                 >
                   redefineaudio@gmail.com
                 </a>
               </li>
-              <li className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-[#111111] shrink-0" strokeWidth={1.25} />
+              <li className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[#15803D] hover:text-[#166534] font-medium transition-colors"
+                  title="Chat directly on WhatsApp"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  <span>+91 84240 34536</span>
+                </a>
+                <span className="text-[10px] text-[#9CA3AF]">•</span>
                 <a
                   href="tel:+918424034536"
-                  className="hover:text-[#111111] transition-colors"
+                  className="inline-flex items-center gap-1 text-[11px] text-[#6B7280] hover:text-[#111111] underline"
+                  title="Call directly"
                 >
-                  +91 84240 34536
+                  <Phone className="w-3 h-3 shrink-0" strokeWidth={1.25} />
+                  <span>Call</span>
                 </a>
               </li>
               <li className="flex items-start gap-2">

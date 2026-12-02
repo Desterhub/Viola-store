@@ -84,23 +84,23 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5E7EB]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Uniform Sidebar Menu Button (Desktop & Mobile) */}
           <div className="flex items-center shrink-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="flex items-center gap-2 py-1.5 px-2.5 -ml-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors focus:outline-none group"
+              className="flex items-center gap-1.5 py-1.5 px-2 -ml-1 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors focus:outline-none group"
               aria-label="Open navigation sidebar"
             >
               <Menu className="w-5 h-5 group-hover:text-gold transition-colors" strokeWidth={1.5} />
-              <span className="hidden xl:inline text-xs font-semibold uppercase tracking-wider text-[#736E67] group-hover:text-[#111111]">
+              <span className="hidden 2xl:inline text-xs font-semibold uppercase tracking-wider text-[#736E67] group-hover:text-[#111111]">
                 Menu
               </span>
             </button>
           </div>
 
           {/* Desktop Center Navigation - compact spacing for 9 categories */}
-          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[12.5px] xl:text-[13.5px] font-normal text-[#111111]">
+          <nav className="hidden lg:flex items-center gap-2.5 xl:gap-4 text-[12px] xl:text-[13px] font-normal text-[#111111] min-w-0">
             {NAVIGATION_CATEGORIES.map((cat) => (
               <div
                 key={cat.slug}
@@ -146,12 +146,12 @@ export function Header() {
             ))}
           </nav>
 
-          {/* Right side: Search bar & Icons */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right side: Search bar, Icons & Extreme-Right Logo */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
             {/* Grey pill search bar - ~36px tall */}
             <form
               onSubmit={handleSearchSubmit}
-              className="relative hidden md:block w-52 lg:w-64"
+              className="relative hidden md:block w-40 lg:w-36 xl:w-48"
             >
               <div className="relative flex items-center">
                 <Search
@@ -228,21 +228,21 @@ export function Header() {
             {/* Account Icon */}
             <Link
               href="/account/orders"
-              className="p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
+              className="p-1.5 sm:p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
               aria-label="My Account"
             >
-              <User className="w-5 h-5" strokeWidth={1.25} />
+              <User className="w-[18px] h-[18px] sm:w-5 sm:h-5" strokeWidth={1.25} />
             </Link>
 
             {/* Wishlist Icon */}
             <Link
               href="/account/wishlist"
-              className="relative p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
+              className="relative p-1.5 sm:p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
               aria-label="Wishlist"
             >
-              <Heart className="w-5 h-5" strokeWidth={1.25} />
+              <Heart className="w-[18px] h-[18px] sm:w-5 sm:h-5" strokeWidth={1.25} />
               {mounted && wishlistCount > 0 && (
-                <span className="absolute top-1 right-1 h-3.5 w-3.5 bg-[#111111] text-white text-[9px] font-semibold rounded-full flex items-center justify-center">
+                <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 h-3.5 w-3.5 bg-[#111111] text-white text-[9px] font-semibold rounded-full flex items-center justify-center">
                   {wishlistCount}
                 </span>
               )}
@@ -251,20 +251,20 @@ export function Header() {
             {/* Cart Icon */}
             <button
               onClick={toggleCart}
-              className="relative p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
+              className="relative p-1.5 sm:p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
               aria-label="Shopping Cart"
             >
-              <ShoppingBag className="w-5 h-5" strokeWidth={1.25} />
+              <ShoppingBag className="w-[18px] h-[18px] sm:w-5 sm:h-5" strokeWidth={1.25} />
               {mounted && cartTotalCount > 0 && (
-                <span className="absolute top-1 right-1 h-3.5 w-3.5 bg-[#111111] text-white text-[9px] font-semibold rounded-full flex items-center justify-center">
+                <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 h-3.5 w-3.5 bg-[#111111] text-white text-[9px] font-semibold rounded-full flex items-center justify-center">
                   {cartTotalCount}
                 </span>
               )}
             </button>
 
             {/* Logo at the extreme right end */}
-            <div className="flex shrink-0 items-center pl-1 sm:pl-2">
-              <Logo size="md" className="h-5 sm:h-6" />
+            <div className="flex shrink-0 items-center pl-0.5 sm:pl-1.5">
+              <Logo size="md" className="h-4 sm:h-5 xl:h-6" />
             </div>
           </div>
         </div>

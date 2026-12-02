@@ -218,30 +218,30 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="space-y-12 sm:space-y-16 pb-20">
+    <div className="w-full min-w-0 overflow-x-clip space-y-10 sm:space-y-16 pb-16 sm:pb-20">
       {/* 1. HERO SECTION - Full-width, moving speaker loop video + acoustic excursion motion */}
       <HeroMotionSpeaker brandsList={brandsList} posterImage={heroBannerImage} />
 
       {/* 2. SHOP BY CATEGORY - 9 Warm Alabaster Tiles */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6">
-        <div className="section-heading-wrapper mb-6">
-          <h2 className="text-[24px] font-medium text-[#181614] tracking-tight text-center">
+        <div className="section-heading-wrapper mb-5 sm:mb-6">
+          <h2 className="text-[20px] sm:text-[24px] font-medium text-[#181614] tracking-tight text-center">
             Explore by Acoustic Category
           </h2>
           <div className="w-[40px] h-[2px] bg-gold rounded-full mt-2" />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-2.5 sm:gap-3">
           {CATEGORIES_DATA.map((cat) => (
             <Link
               key={cat.slug}
               href={`/shop/${cat.slug}`}
-              className={`group bg-[#F9F7F3] rounded-2xl h-[112px] sm:h-[118px] p-2.5 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-gold hover:bg-[#F3EFE7] hover:shadow-subtle ${
+              className={`group bg-[#F9F7F3] rounded-2xl h-[108px] sm:h-[118px] p-2.5 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-gold hover:bg-[#F3EFE7] hover:shadow-subtle ${
                 cat.isFirst ? "border border-gold" : "border border-[#EBE5DB]"
               }`}
             >
               <div className="text-[#181614] group-hover:scale-105 transition-transform duration-200 mb-2">
-                {getAudioCategoryIcon(cat.icon_key, "w-[42px] h-[42px]")}
+                {getAudioCategoryIcon(cat.icon_key, "w-[40px] h-[40px] sm:w-[42px] sm:h-[42px]")}
               </div>
               <span className="text-[12px] sm:text-[12.5px] font-normal text-[#181614] tracking-tight leading-tight">
                 {cat.name}
@@ -630,44 +630,44 @@ export default async function HomePage() {
 
       {/* 7. STATS ROW */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-2">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 md:divide-x divide-[#EBE5DB] py-4 bg-[#F8F6F2] rounded-3xl border border-[#EBE5DB]">
-          <div className="flex items-center justify-start md:justify-center gap-3.5 px-4">
-            <Package className="w-9 h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
-            <div className="flex flex-col">
-              <span className="text-[22px] font-semibold text-[#181614] leading-tight">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:gap-0 md:divide-x divide-[#EBE5DB] py-4 px-2 sm:px-0 bg-[#F8F6F2] rounded-3xl border border-[#EBE5DB]">
+          <div className="flex items-center justify-start md:justify-center gap-2.5 sm:gap-3.5 px-2 sm:px-4 min-w-0">
+            <Package className="w-7 h-7 sm:w-9 sm:h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
+            <div className="flex flex-col min-w-0">
+              <span className="text-[18px] sm:text-[22px] font-semibold text-[#181614] leading-tight">
                 500+
               </span>
-              <span className="text-[14px] text-[#736E67]">Curated Gear</span>
+              <span className="text-[12px] sm:text-[14px] text-[#736E67] truncate">Curated Gear</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-start md:justify-center gap-3.5 px-4">
-            <Tag className="w-9 h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
-            <div className="flex flex-col">
-              <span className="text-[22px] font-semibold text-[#181614] leading-tight">
+          <div className="flex items-center justify-start md:justify-center gap-2.5 sm:gap-3.5 px-2 sm:px-4 min-w-0">
+            <Tag className="w-7 h-7 sm:w-9 sm:h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
+            <div className="flex flex-col min-w-0">
+              <span className="text-[18px] sm:text-[22px] font-semibold text-[#181614] leading-tight">
                 50+
               </span>
-              <span className="text-[14px] text-[#736E67]">Iconic Brands</span>
+              <span className="text-[12px] sm:text-[14px] text-[#736E67] truncate">Iconic Brands</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-start md:justify-center gap-3.5 px-4">
-            <Users className="w-9 h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
-            <div className="flex flex-col">
-              <span className="text-[22px] font-semibold text-[#181614] leading-tight">
+          <div className="flex items-center justify-start md:justify-center gap-2.5 sm:gap-3.5 px-2 sm:px-4 min-w-0">
+            <Users className="w-7 h-7 sm:w-9 sm:h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
+            <div className="flex flex-col min-w-0">
+              <span className="text-[18px] sm:text-[22px] font-semibold text-[#181614] leading-tight">
                 10,000+
               </span>
-              <span className="text-[14px] text-[#736E67]">Audiophiles</span>
+              <span className="text-[12px] sm:text-[14px] text-[#736E67] truncate">Audiophiles</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-start md:justify-center gap-3.5 px-4">
-            <Truck className="w-9 h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
-            <div className="flex flex-col">
-              <span className="text-[22px] font-semibold text-[#181614] leading-tight">
+          <div className="flex items-center justify-start md:justify-center gap-2.5 sm:gap-3.5 px-2 sm:px-4 min-w-0">
+            <Truck className="w-7 h-7 sm:w-9 sm:h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
+            <div className="flex flex-col min-w-0">
+              <span className="text-[18px] sm:text-[22px] font-semibold text-[#181614] leading-tight">
                 Pan-India
               </span>
-              <span className="text-[14px] text-[#736E67]">White-Glove Delivery</span>
+              <span className="text-[12px] sm:text-[14px] text-[#736E67] truncate">White-Glove Delivery</span>
             </div>
           </div>
         </div>

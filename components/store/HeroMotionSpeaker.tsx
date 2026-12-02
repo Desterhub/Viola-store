@@ -145,9 +145,9 @@ export function HeroMotionSpeaker({
       </div>
 
       {/* 2. FOREGROUND CONTENT CONTAINER */}
-      <div className="relative z-30 max-w-[1280px] mx-auto px-4 sm:px-6 h-[240px] sm:h-[260px] md:h-[280px] lg:h-[300px] flex flex-col justify-between py-3.5 sm:py-5">
+      <div className="relative z-30 w-full max-w-[1280px] mx-auto px-4 sm:px-6 min-h-[250px] sm:h-[270px] md:h-[280px] lg:h-[300px] flex flex-col justify-between py-4 sm:py-5">
         {/* Top Text Block */}
-        <div className="max-w-xl md:max-w-[48%]">
+        <div className="w-full max-w-xl md:max-w-[52%]">
           <h1
             className="text-white uppercase font-light tracking-[0.12em] leading-[1.08]"
             style={{
@@ -172,9 +172,9 @@ export function HeroMotionSpeaker({
         </div>
 
         {/* Bottom of Hero: Continuous Right-to-Left Brand Marquee and View all Brands CTA */}
-        <div className="pt-2 sm:pt-2.5 border-t border-white/10 flex items-center justify-between gap-3 mt-1.5 sm:mt-2">
+        <div className="w-full min-w-0 pt-2 sm:pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 sm:gap-3 mt-1.5 sm:mt-2">
           <div
-            className="flex-1 min-w-0 overflow-hidden relative py-0.5 group"
+            className="flex-1 w-0 min-w-0 overflow-hidden relative py-0.5 group"
             style={{
               WebkitMaskImage:
                 "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",

@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, Phone, MapPin, Clock, Send } from "lucide-react";
+import { Mail, Phone, MapPin, Clock, Send, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+
+const WHATSAPP_URL =
+  "https://wa.me/918424034536?text=Hello%20VIOLA%20Audio%2C%20I%20would%20like%20assistance%20regarding%20your%20audio%20systems.";
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -62,10 +65,25 @@ export default function ContactPage() {
               </a>
             </div>
 
-            <div className="flex items-center gap-3 text-xs sm:text-sm text-[#4B5563]">
-              <Phone className="w-4 h-4 text-[#111111] shrink-0" strokeWidth={1.5} />
-              <a href="tel:+918424034536" className="hover:text-[#111111]">
-                +91 84240 34536
+            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-[#4B5563]">
+              <MessageCircle className="w-4 h-4 text-[#15803D] shrink-0" strokeWidth={1.5} />
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#15803D] hover:text-[#166534] underline underline-offset-2"
+                title="Open WhatsApp chat directly"
+              >
+                +91 84240 34536 (WhatsApp Chat)
+              </a>
+              <span className="text-[#D1D5DB]">|</span>
+              <a
+                href="tel:+918424034536"
+                className="inline-flex items-center gap-1 text-xs text-[#4B5563] hover:text-[#111111]"
+                title="Call Studio Phone"
+              >
+                <Phone className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Call</span>
               </a>
             </div>
 
@@ -75,6 +93,18 @@ export default function ContactPage() {
                 Monday – Saturday: 11:00 AM – 8:40 PM<br />
                 Sunday: 11:00 AM – 6:00 PM
               </div>
+            </div>
+
+            <div className="pt-2">
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-10 px-4 bg-[#15803D] hover:bg-[#166534] text-white rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-xs"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Direct WhatsApp Consultation (+91 84240 34536)</span>
+              </a>
             </div>
           </div>
         </div>

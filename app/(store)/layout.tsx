@@ -10,10 +10,10 @@ export default function StoreLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col">
       <UtilityBar />
       <Header />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 w-full min-w-0">{children}</main>
       <Footer />
       <CompareDrawer />
     </div>

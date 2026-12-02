@@ -236,7 +236,7 @@ export default async function HomePage() {
             <Link
               key={cat.slug}
               href={`/shop/${cat.slug}`}
-              className={`group bg-[#F9F7F3]/88 backdrop-blur-[2px] rounded-2xl h-[108px] sm:h-[118px] p-2.5 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-gold hover:bg-[#F3EFE7] hover:shadow-subtle ${
+              className={`group bg-[#F9F7F3] rounded-2xl h-[108px] sm:h-[118px] p-2.5 flex flex-col items-center justify-center text-center transition-all duration-200 hover:border-gold hover:bg-[#F3EFE7] hover:shadow-subtle ${
                 cat.isFirst ? "border border-gold" : "border border-[#EBE5DB]"
               }`}
             >
@@ -630,7 +630,7 @@ export default async function HomePage() {
 
       {/* 7. STATS ROW */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-2">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:gap-0 md:divide-x divide-[#EBE5DB] py-4 px-2 sm:px-0 bg-[#F8F6F2]/88 backdrop-blur-xs rounded-3xl border border-[#EBE5DB]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:gap-0 md:divide-x divide-[#EBE5DB] py-4 px-2 sm:px-0 bg-[#F8F6F2] rounded-3xl border border-[#EBE5DB]">
           <div className="flex items-center justify-start md:justify-center gap-2.5 sm:gap-3.5 px-2 sm:px-4 min-w-0">
             <Package className="w-7 h-7 sm:w-9 sm:h-9 text-[#181614] shrink-0" strokeWidth={1.25} />
             <div className="flex flex-col min-w-0">

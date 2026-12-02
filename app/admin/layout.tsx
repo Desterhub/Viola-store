@@ -20,7 +20,7 @@ export default function AdminLayout({
 
   return (
     <AdminProvider>
-      <div className="min-h-screen bg-[#F9FAFB]/70 flex relative overflow-x-hidden">
+      <div className="min-h-screen bg-[#F9FAFB] flex relative overflow-x-hidden">
         {/* Slideable Sidebar (Drawer on mobile, static collapsible on desktop) */}
         <AdminSidebar />
 

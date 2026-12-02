@@ -8,7 +8,7 @@ const WHATSAPP_URL =
 
 export function Footer() {
   return (
-    <footer className="w-full overflow-x-clip bg-[#F8F6F2]/88 backdrop-blur-sm border-t border-[#EBE5DB] py-10 mt-auto">
+    <footer className="w-full overflow-x-clip bg-[#F8F6F2] border-t border-[#EBE5DB] py-10 mt-auto">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* Six blocks in one row on desktop, 2-col on mobile */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 pb-8 border-b border-[#EBE5DB]">

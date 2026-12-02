@@ -86,7 +86,7 @@ export function Header() {
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5E7EB]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           {/* Uniform Sidebar Menu Button (Desktop & Mobile) */}
-          <div className="flex items-center">
+          <div className="flex items-center shrink-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
               className="flex items-center gap-2 py-1.5 px-2.5 -ml-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors focus:outline-none group"
@@ -97,11 +97,6 @@ export function Header() {
                 Menu
               </span>
             </button>
-          </div>
-
-          {/* Logo on the left */}
-          <div className="flex shrink-0 items-center">
-            <Logo size="md" />
           </div>
 
           {/* Desktop Center Navigation - 14px weight 400 */}
@@ -149,15 +144,6 @@ export function Header() {
                 )}
               </div>
             ))}
-
-            {/* Interactive Sound Lab link */}
-            <Link
-              href="/experience"
-              className="flex items-center gap-1.5 px-3 py-1 bg-[#181614] text-[#E5C158] hover:text-white rounded-full text-xs font-semibold border border-[#C9A227]/40 shadow-xs transition-all hover:scale-105 ml-1"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#C9A227]" />
-              <span>Sound Lab</span>
-            </Link>
           </nav>
 
           {/* Right side: Search bar & Icons */}
@@ -275,6 +261,11 @@ export function Header() {
                 </span>
               )}
             </button>
+
+            {/* Logo at the extreme right end */}
+            <div className="flex shrink-0 items-center pl-1 sm:pl-2">
+              <Logo size="md" className="h-5 sm:h-6" />
+            </div>
           </div>
         </div>
       </header>

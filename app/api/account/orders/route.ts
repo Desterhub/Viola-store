@@ -6,6 +6,7 @@ import {
   getFallbackOrders,
   isSupabaseReachabilityError,
 } from "@/lib/auth/admin-session";
+import { getFallbackOrdersList, type FallbackOrderRecord } from "@/lib/fallback/orders-store";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -32,7 +33,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ orders: [], message: "Unauthenticated" }, { status: 401 });
     }
 
-    const fallbackOrders = await getFallbackOrders(req.cookies);
+    const cookieOrders = (await getFallbackOrders(req.cookies)) as FallbackOrderRecord[];
+    const fallbackOrders = getFallbackOrdersList(cookieOrders);
     const matchingFallback = fallbackOrders.filter(
       (o) =>
         o.user_id === user?.id ||

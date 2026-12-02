@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getFallbackOrders } from "@/lib/auth/admin-session";
+import { findFallbackOrderByIdOrNumber, type FallbackOrderRecord } from "@/lib/fallback/orders-store";
 import {
   DEFAULT_INVOICE_CONFIG,
   InvoiceCustomizationConfig,
@@ -51,8 +53,13 @@ export async function GET(
 
   const { data: dbOrder } = await orderQuery.maybeSingle();
 
+  const cookieOrders = (await getFallbackOrders(req.cookies)) as FallbackOrderRecord[];
+  const fallbackOrder = !dbOrder
+    ? findFallbackOrderByIdOrNumber(orderIdOrNum, cookieOrders)
+    : null;
+
   // If order is found use it; otherwise provide standard fallback for previewing
-  const order = dbOrder || {
+  const order = dbOrder || fallbackOrder || {
     id: orderIdOrNum,
     order_number: parseInt(orderIdOrNum.replace(/\D/g, ""), 10) || 53348,
     placed_at: new Date().toISOString(),

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getFallbackOrders } from "@/lib/auth/admin-session";
+import { findFallbackOrderByIdOrNumber, updateFallbackOrder } from "@/lib/fallback/orders-store";
+import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderEmail";
 import crypto from "crypto";
 
 export async function POST(req: NextRequest) {
@@ -8,7 +12,6 @@ export async function POST(req: NextRequest) {
 
     const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
 
-    // Verify signature if secret is configured and not placeholder
     if (
       razorpaySecret &&
       !razorpaySecret.includes("placeholder") &&
@@ -26,15 +29,19 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const patchPayload = {
+      status: "new",
+      payment_status: "paid",
+      razorpay_order_id: razorpayOrderId || null,
+      razorpay_payment_id: razorpayPaymentId || null,
+    };
+
+    const updatedFallback = updateFallbackOrder(String(orderId), patchPayload);
     const adminClient = createAdminClient();
+    let dbOrder: any = null;
 
     try {
-      let query = adminClient.from("orders").update({
-        status: "new",
-        payment_status: "paid",
-        razorpay_order_id: razorpayOrderId || null,
-        razorpay_payment_id: razorpayPaymentId || null,
-      });
+      let query = adminClient.from("orders").update(patchPayload);
 
       if (orderId && typeof orderId === "string" && orderId.includes("-")) {
         query = query.eq("id", orderId);
@@ -42,9 +49,9 @@ export async function POST(req: NextRequest) {
         query = query.eq("order_number", parseInt(orderId, 10) || 0);
       }
 
-      await query;
+      const { data } = await query.select("*, order_items(*)").maybeSingle();
+      dbOrder = data;
 
-      // Record in order_status_history
       if (orderId && typeof orderId === "string" && orderId.length > 20) {
         await adminClient.from("order_status_history").insert({
           order_id: orderId,
@@ -56,7 +63,25 @@ export async function POST(req: NextRequest) {
       console.error("Error updating order in verify:", dbErr);
     }
 
-    return NextResponse.json({ success: true, message: "Payment verified successfully" });
+    const cookieOrders = await getFallbackOrders(req.cookies);
+    const orderForEmail =
+      dbOrder || updatedFallback || findFallbackOrderByIdOrNumber(String(orderId), cookieOrders);
+
+    let emailSent = false;
+    if (orderForEmail?.email) {
+      const emailResult = await sendOrderConfirmationEmail(orderForEmail);
+      emailSent = emailResult.sent;
+    }
+
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/account/orders");
+
+    return NextResponse.json({
+      success: true,
+      message: "Payment verified successfully",
+      emailSent,
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "Payment verification failed" }, { status: 500 });
   }

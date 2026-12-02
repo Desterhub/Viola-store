@@ -1,24 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getFallbackOrders } from "@/lib/auth/admin-session";
+import {
+  getFallbackOrdersList,
+  mergeOrdersDeduplicated,
+  updateFallbackOrder,
+  type FallbackOrderRecord,
+} from "@/lib/fallback/orders-store";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   try {
-    const adminClient = createAdminClient();
+    const cookieOrders = (await getFallbackOrders(req.cookies)) as FallbackOrderRecord[];
+    const fallbackOrders = getFallbackOrdersList(cookieOrders);
 
-    const { data: orders, error } = await adminClient
-      .from("orders")
-      .select("*, order_items(*)")
-      .order("placed_at", { ascending: false });
+    let dbOrders: FallbackOrderRecord[] = [];
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
-    if (error) {
-      console.error("Admin orders fetch error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (supabaseUrl && !supabaseUrl.includes("placeholder")) {
+      try {
+        const adminClient = createAdminClient();
+        const { data: orders, error } = await adminClient
+          .from("orders")
+          .select("*, order_items(*)")
+          .order("placed_at", { ascending: false });
+
+        if (!error && Array.isArray(orders)) {
+          dbOrders = orders as FallbackOrderRecord[];
+        }
+      } catch {
+        // Use fallback orders if Supabase is unreachable
+      }
     }
 
-    return NextResponse.json({ orders: orders || [] });
+    const merged = mergeOrdersDeduplicated(dbOrders, fallbackOrders);
+    return NextResponse.json({ orders: merged });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "Failed to load admin orders" }, { status: 500 });
   }
@@ -33,37 +52,52 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
     }
 
-    const adminClient = createAdminClient();
-
     const updatePayload: any = {};
     if (status) updatePayload.status = status.toLowerCase();
     if (trackingNumber !== undefined) updatePayload.tracking_number = trackingNumber;
     if (courier !== undefined) updatePayload.courier = courier;
 
-    const { data: updated, error } = await adminClient
-      .from("orders")
-      .update(updatePayload)
-      .eq("id", orderId)
-      .select()
-      .single();
+    const updatedFallback = updateFallbackOrder(String(orderId), updatePayload);
+    let dbUpdated: any = null;
 
-    if (error) {
-      console.error("Admin order update error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    if (supabaseUrl && !supabaseUrl.includes("placeholder")) {
+      try {
+        const adminClient = createAdminClient();
+        const { data: updated, error } = await adminClient
+          .from("orders")
+          .update(updatePayload)
+          .eq("id", orderId)
+          .select()
+          .maybeSingle();
+
+        if (!error && updated) {
+          dbUpdated = updated;
+          if (status) {
+            await adminClient.from("order_status_history").insert({
+              order_id: orderId,
+              status: status.toLowerCase(),
+              note:
+                note ||
+                `Status updated to ${status} via Admin Portal. Tracking: ${trackingNumber || "N/A"}`,
+            });
+          }
+        } else if (error && !updatedFallback) {
+          return NextResponse.json({ error: error.message }, { status: 500 });
+        }
+      } catch (err: any) {
+        if (!updatedFallback) {
+          return NextResponse.json({ error: err.message || "Failed to update order" }, { status: 500 });
+        }
+      }
     }
 
-    // Insert history
-    if (status) {
-      await adminClient.from("order_status_history").insert({
-        order_id: orderId,
-        status: status.toLowerCase(),
-        note: note || `Status updated to ${status} via Admin Portal. Tracking: ${trackingNumber || "N/A"}`,
-      });
-    }
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/account/orders");
 
-    return NextResponse.json({ success: true, order: updated });
+    return NextResponse.json({ success: true, order: dbUpdated || updatedFallback });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "Failed to update order" }, { status: 500 });
   }
 }
-

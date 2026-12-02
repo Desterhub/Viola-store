@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import {
   Download,
+  RefreshCw,
   Search,
   X,
   Printer,
@@ -133,6 +134,22 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     fetchOrders();
+
+    const handleFocus = () => {
+      fetchOrders();
+    };
+    window.addEventListener("focus", handleFocus);
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchOrders();
+      }
+    }, 10000);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      clearInterval(interval);
+    };
   }, []);
 
   const getStatusBadge = (status: AdminOrder["status"]) => {
@@ -231,6 +248,16 @@ export default function AdminOrdersPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              fetchOrders();
+              toast.success("Orders refreshed");
+            }}
+            className="h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
+          </button>
           <button
             onClick={() => {
               if (orders.length === 0) {

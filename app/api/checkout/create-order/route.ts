@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -9,12 +10,12 @@ import {
   isSupabaseReachabilityError,
   signDataToken,
 } from "@/lib/auth/admin-session";
+import { saveFallbackOrder, type FallbackOrderRecord } from "@/lib/fallback/orders-store";
+import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderEmail";
 
 export async function POST(req: NextRequest) {
-  let body: any = {};
-
   try {
-    body = await req.json();
+    const body = await req.json();
     const { items, contact, shippingAddress, paymentMethod, userId: clientUserId } = body;
 
     if (!items || items.length === 0) {
@@ -65,11 +66,21 @@ export async function POST(req: NextRequest) {
     const initialStatus = paymentMethod === "cod" || isTestMode ? "new" : "pending_payment";
     const initialPaymentStatus =
       paymentMethod === "cod" ? "pending" : isTestMode ? "paid" : "pending";
+    const placedAt = new Date().toISOString();
 
-    const buildFallbackResponse = async () => {
-      const fallbackOrderId = `ord-${Date.now()}`;
-      const existingOrders = await getFallbackOrders(req.cookies);
-      const newOrder = {
+    const mappedOrderItems = items.map((item: any, idx: number) => ({
+      id: `item-${Date.now()}-${idx}`,
+      name_snapshot: item.name || "VIOLA Audio Gear",
+      sku_snapshot: item.sku || (item.productId ? `SKU-${String(item.productId).slice(0, 8)}` : "VLA-SKU"),
+      unit_price: Number(item.price) || 0,
+      qty: Number(item.qty) || 1,
+      image_snapshot: item.image || "",
+      variant_label: item.variant || null,
+    }));
+
+    const persistToSharedFallbackStore = async (orderIdToUse?: string): Promise<NextResponse> => {
+      const fallbackOrderId = orderIdToUse || `ord-${Date.now()}`;
+      const newOrder: FallbackOrderRecord = {
         id: fallbackOrderId,
         user_id: userId,
         email: contact.email,
@@ -84,20 +95,27 @@ export async function POST(req: NextRequest) {
         payment_status: initialPaymentStatus,
         shipping_address: shippingAddress,
         order_number: orderNumber,
-        placed_at: new Date().toISOString(),
-        order_items: items.map((item: any, idx: number) => ({
-          id: `item-${Date.now()}-${idx}`,
-          name_snapshot: item.name || "VIOLA Audio Gear",
-          sku_snapshot: item.sku || (item.productId ? `SKU-${String(item.productId).slice(0, 8)}` : "VLA-SKU"),
-          unit_price: Number(item.price) || 0,
-          qty: Number(item.qty) || 1,
-          image_snapshot: item.image || "",
-          variant_label: item.variant || null,
-        })),
+        placed_at: placedAt,
+        order_items: mappedOrderItems,
       };
 
-      const updatedOrders = [newOrder, ...existingOrders].slice(0, 4);
-      const ordersToken = await signDataToken(updatedOrders);
+      // Save to process/disk shared store so Admin Portal sees it immediately
+      saveFallbackOrder(newOrder);
+
+      // Also sync in browser cookie across serverless restarts
+      const existingCookieOrders = await getFallbackOrders(req.cookies);
+      const updatedCookieOrders = [newOrder, ...existingCookieOrders].slice(0, 4);
+      const ordersToken = await signDataToken(updatedCookieOrders);
+
+      const emailResult =
+        initialStatus === "new"
+          ? await sendOrderConfirmationEmail(newOrder)
+          : { sent: false, skippedReason: "awaiting_payment_verification" };
+
+      revalidatePath("/admin/orders");
+      revalidatePath("/admin/dashboard");
+      revalidatePath("/account/orders");
+
       const response = NextResponse.json({
         success: true,
         orderId: fallbackOrderId,
@@ -106,6 +124,8 @@ export async function POST(req: NextRequest) {
         razorpayOrderId: null,
         razorpayKeyId: razorpayKeyId || "rzp_test_placeholder",
         fallbackOrder: true,
+        emailSent: emailResult.sent,
+        emailStatus: emailResult.skippedReason || emailResult.error || (emailResult.sent ? "sent" : undefined),
       });
 
       response.cookies.set(FALLBACK_ORDERS_COOKIE, ordersToken, {
@@ -121,7 +141,7 @@ export async function POST(req: NextRequest) {
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
     if (!supabaseUrl || supabaseUrl.includes("placeholder")) {
-      return await buildFallbackResponse();
+      return await persistToSharedFallbackStore();
     }
 
     const adminClient = createAdminClient();
@@ -168,14 +188,14 @@ export async function POST(req: NextRequest) {
         payment_status: initialPaymentStatus,
         shipping_address: shippingAddress,
         order_number: orderNumber,
-        placed_at: new Date().toISOString(),
+        placed_at: placedAt,
       })
       .select("id, order_number")
       .single();
 
     if (orderError) {
       if (isSupabaseReachabilityError(orderError)) {
-        return await buildFallbackResponse();
+        return await persistToSharedFallbackStore();
       }
       console.error("CRITICAL: Failed to insert order into Supabase:", orderError);
       throw new Error(`Database error saving order: ${orderError.message}`);
@@ -210,6 +230,28 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const canonicalOrder: FallbackOrderRecord = {
+      id: dbOrderId,
+      user_id: userId,
+      email: contact.email,
+      phone: contact.phone || shippingAddress.phone || "—",
+      status: initialStatus,
+      subtotal,
+      shipping_fee: shippingFee,
+      discount: 0,
+      tax,
+      total,
+      payment_method: paymentMethod || "razorpay",
+      payment_status: initialPaymentStatus,
+      shipping_address: shippingAddress,
+      order_number: orderData?.order_number || orderNumber,
+      placed_at: placedAt,
+      order_items: mappedOrderItems,
+    };
+
+    // Keep fallback mirror synced in case admin/dashboard needs instant lookup
+    saveFallbackOrder(canonicalOrder);
+
     let razorpayOrderId = null;
 
     if (!isTestMode && paymentMethod !== "cod") {
@@ -224,7 +266,7 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             amount: total * 100,
             currency: "INR",
-            receipt: `rcpt_${orderNumber}`,
+            receipt: `rcpt_${orderData?.order_number || orderNumber}`,
           }),
         });
 
@@ -237,6 +279,15 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const emailResult =
+      initialStatus === "new"
+        ? await sendOrderConfirmationEmail(canonicalOrder)
+        : { sent: false, skippedReason: "awaiting_payment_verification" };
+
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/account/orders");
+
     return NextResponse.json({
       success: true,
       orderId: dbOrderId,
@@ -244,6 +295,8 @@ export async function POST(req: NextRequest) {
       total,
       razorpayOrderId,
       razorpayKeyId: razorpayKeyId || "rzp_test_placeholder",
+      emailSent: emailResult.sent,
+      emailStatus: emailResult.skippedReason || emailResult.error || (emailResult.sent ? "sent" : undefined),
     });
   } catch (err: any) {
     console.error("Error in create-order route:", err);

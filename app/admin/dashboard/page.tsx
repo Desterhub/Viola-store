@@ -1,11 +1,18 @@
 import React from "react";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Package, ShoppingBag, Users, AlertCircle, MoreHorizontal } from "lucide-react";
 import { StatCard } from "@/components/admin/StatCard";
 import { SalesChart } from "@/components/admin/SalesChart";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { formatINR } from "@/lib/utils/currency";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getFallbackOrders } from "@/lib/auth/admin-session";
+import {
+  getFallbackOrdersList,
+  mergeOrdersDeduplicated,
+  type FallbackOrderRecord,
+} from "@/lib/fallback/orders-store";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,6 +33,10 @@ export default async function AdminDashboardPage() {
 
   let recentOrders: any[] = [];
 
+  const cookieOrders = (await getFallbackOrders(cookies())) as FallbackOrderRecord[];
+  const fallbackOrders = getFallbackOrdersList(cookieOrders);
+  let dbOrders: FallbackOrderRecord[] = [];
+
   try {
     // 1. Fetch all orders with real values directly to guarantee 100% fresh, live totals
     const { data: allOrders } = await supabase
@@ -33,22 +44,8 @@ export default async function AdminDashboardPage() {
       .select("id, order_number, email, total, status, placed_at, shipping_address")
       .order("placed_at", { ascending: false });
 
-    if (allOrders && allOrders.length > 0) {
-      stats.orders_count = allOrders.length;
-      stats.total_sales = allOrders.reduce((sum: number, o: any) => sum + (Number(o.total) || 0), 0);
-      recentOrders = allOrders.slice(0, 8);
-
-      // Generate dynamic sales timeline points based on actual orders
-      const dailyMap: { [k: string]: number } = {};
-      allOrders.forEach((o) => {
-        const d = o.placed_at ? new Date(o.placed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Today";
-        dailyMap[d] = (dailyMap[d] || 0) + (Number(o.total) || 0);
-      });
-
-      stats.sales_chart = Object.entries(dailyMap).map(([date, amount]) => ({
-        date,
-        amount,
-      }));
+    if (Array.isArray(allOrders)) {
+      dbOrders = allOrders as FallbackOrderRecord[];
     }
 
     // 2. Customer accounts count
@@ -69,6 +66,26 @@ export default async function AdminDashboardPage() {
     }
   } catch (err) {
     console.error("Dashboard data load error:", err);
+  }
+
+  const mergedOrders = mergeOrdersDeduplicated(dbOrders, fallbackOrders);
+  if (mergedOrders.length > 0) {
+    stats.orders_count = mergedOrders.length;
+    stats.total_sales = mergedOrders.reduce((sum: number, o: any) => sum + (Number(o.total) || 0), 0);
+    recentOrders = mergedOrders.slice(0, 8);
+
+    const dailyMap: { [k: string]: number } = {};
+    mergedOrders.forEach((o) => {
+      const d = o.placed_at
+        ? new Date(o.placed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+        : "Today";
+      dailyMap[d] = (dailyMap[d] || 0) + (Number(o.total) || 0);
+    });
+
+    stats.sales_chart = Object.entries(dailyMap).map(([date, amount]) => ({
+      date,
+      amount,
+    }));
   }
 
   return (

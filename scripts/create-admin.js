@@ -4,7 +4,7 @@
  * Usage:
  *   node scripts/create-admin.js <email> <password> [fullName]
  * Example:
- *   node scripts/create-admin.js admin@violaaudio.in StrongPassword123! "Viola Store Admin"
+ *   node scripts/create-admin.js harsh@violaaudio.in 240405 "Harsh"
  *
  * Requirements:
  *   NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set in .env.local
@@ -36,9 +36,9 @@ function loadEnv() {
 loadEnv();
 
 async function createAdmin() {
-  const email = process.argv[2] || 'admin@violaaudio.in';
-  const password = process.argv[3] || 'ViolaAdmin2024!';
-  const fullName = process.argv[4] || 'Viola Admin';
+  const email = process.argv[2] || 'harsh@violaaudio.in';
+  const password = process.argv[3] || '240405';
+  const fullName = process.argv[4] || 'Harsh';
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

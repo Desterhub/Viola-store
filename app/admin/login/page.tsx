@@ -103,7 +103,7 @@ function AdminLoginForm() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. admin"
+              placeholder="e.g. harsh"
               required
               autoCapitalize="none"
               autoCorrect="off"

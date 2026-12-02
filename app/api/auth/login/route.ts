@@ -19,10 +19,15 @@ export async function POST(request: NextRequest) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
+    // Block legacy default admin alias/account
+    if (trimmedUser.toLowerCase() === "admin" || trimmedUser.toLowerCase() === "admin@violaaudio.in") {
+      return NextResponse.json({ error: "Invalid login credentials." }, { status: 401 });
+    }
+
     // Resolve username to email if no @ provided
     if (!trimmedUser.includes("@")) {
-      if (trimmedUser.toLowerCase() === "admin") {
-        emailToUse = "admin@violaaudio.in";
+      if (trimmedUser.toLowerCase() === "harsh") {
+        emailToUse = "harsh@violaaudio.in";
       } else {
         const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
 
@@ -106,6 +111,64 @@ export async function POST(request: NextRequest) {
       email: emailToUse,
       password,
     });
+
+    // Self-heal / provision configured admin account ("harsh" / "240405") if not yet synced in Supabase
+    if (
+      authError &&
+      emailToUse.toLowerCase() === "harsh@violaaudio.in" &&
+      password === "240405" &&
+      supabaseUrl &&
+      serviceRoleKey
+    ) {
+      try {
+        const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
+        const { data: created, error: createErr } = await adminSupabase.auth.admin.createUser({
+          email: "harsh@violaaudio.in",
+          password: "240405",
+          email_confirm: true,
+          user_metadata: { full_name: "Harsh", username: "harsh" },
+        });
+
+        let adminUserId = created?.user?.id ?? null;
+
+        if (createErr || !adminUserId) {
+          let page = 1;
+          while (!adminUserId) {
+            const { data: usersPage } = await adminSupabase.auth.admin.listUsers({ page, perPage: 200 });
+            const users = usersPage?.users ?? [];
+            const existing = users.find((u) => u.email?.toLowerCase() === "harsh@violaaudio.in");
+            if (existing) {
+              adminUserId = existing.id;
+              await adminSupabase.auth.admin.updateUserById(existing.id, {
+                password: "240405",
+                email_confirm: true,
+                user_metadata: { full_name: "Harsh", username: "harsh" },
+              });
+              break;
+            }
+            if (users.length < 200) break;
+            page += 1;
+          }
+        }
+
+        if (adminUserId) {
+          await adminSupabase.from("profiles").upsert({
+            id: adminUserId,
+            role: "admin",
+            full_name: "Harsh",
+            is_blocked: false,
+          });
+          const retry = await supabase.auth.signInWithPassword({
+            email: emailToUse,
+            password,
+          });
+          authData = retry.data;
+          authError = retry.error;
+        }
+      } catch (provisionErr) {
+        console.error("[LOGIN] Admin self-provision error:", provisionErr);
+      }
+    }
 
     // If Supabase blocked sign in because email was not confirmed, auto-confirm it now
     if (

@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Mail, Phone, MapPin, Instagram, Youtube, Facebook } from "lucide-react";
+import { Mail, Phone, MapPin, Clock, Instagram, Youtube, Facebook } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 
 export function Footer() {
@@ -150,20 +150,27 @@ export function Footer() {
               <li className="flex items-center gap-2">
                 <Mail className="w-3.5 h-3.5 text-[#111111] shrink-0" strokeWidth={1.25} />
                 <a
-                  href="mailto:support@violaaudio.in"
+                  href="mailto:redefineaudio@gmail.com"
                   className="hover:text-[#111111] transition-colors truncate"
                 >
-                  support@violaaudio.in
+                  redefineaudio@gmail.com
                 </a>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#111111] shrink-0" strokeWidth={1.25} />
                 <a
-                  href="tel:+919876543210"
+                  href="tel:+918424034536"
                   className="hover:text-[#111111] transition-colors"
                 >
-                  +91 98765 43210
+                  +91 84240 34536
                 </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <Clock className="w-3.5 h-3.5 text-[#111111] shrink-0 mt-0.5" strokeWidth={1.25} />
+                <span className="leading-snug">
+                  Mon – Sat: 11:00 AM – 8:40 PM<br />
+                  Sunday: 11:00 AM – 6:00 PM
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#111111] shrink-0 mt-0.5" strokeWidth={1.25} />

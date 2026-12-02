@@ -7,8 +7,8 @@ import { toast } from "sonner";
 
 export default function AdminSettingsPage() {
   const [storeName, setStoreName] = useState("VIOLA Audio");
-  const [supportEmail, setSupportEmail] = useState("support@violaaudio.in");
-  const [supportPhone, setSupportPhone] = useState("+91 98765 43210");
+  const [supportEmail, setSupportEmail] = useState("redefineaudio@gmail.com");
+  const [supportPhone, setSupportPhone] = useState("+91 84240 34536");
   const [address, setAddress] = useState("Acoustic Studio, Bandra West, Mumbai 400050");
   const [gstin, setGstin] = useState("27AABCU9603R1ZM");
   const [gstRate, setGstRate] = useState("18");

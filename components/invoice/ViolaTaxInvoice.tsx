@@ -307,11 +307,11 @@ export function ViolaTaxInvoice({
             <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[9px] text-[#4B5563]">
               <span className="inline-flex items-center gap-1">
                 <Phone className="w-3 h-3 text-[#581825]" />
-                {config.company?.supportPhone || "+91 98765 43210"}
+                {config.company?.supportPhone || "+91 84240 34536"}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Mail className="w-3 h-3 text-[#581825]" />
-                {config.company?.supportEmail || "support@violaaudio.in"}
+                {config.company?.supportEmail || "redefineaudio@gmail.com"}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Globe className="w-3 h-3 text-[#581825]" />
@@ -775,3 +775,4 @@ export function ViolaTaxInvoice({
     </div>
   );
 }
+

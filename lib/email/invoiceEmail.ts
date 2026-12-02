@@ -147,7 +147,7 @@ export function generateInvoiceEmailHtml(order: any, options: InvoiceEmailOption
                       <strong style="color: #111111; font-size: 11px;">VIOLA AUDIO PRIVATE LIMITED</strong><br />
                       Acoustic Studio, Bandra West, Mumbai 400050<br />
                       GSTIN: 27AABCU9603R1ZM | State Code: 27<br />
-                      support@violaaudio.in
+                      redefineaudio@gmail.com | +91 84240 34536
                     </td>
                   </tr>
                 </table>

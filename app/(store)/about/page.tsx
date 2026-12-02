@@ -24,14 +24,15 @@ export default function AboutPage() {
 
       <h2 className="text-lg font-medium text-[#111111] pt-2">Authorized Pan-India Care</h2>
       <p>
-        As certified direct retail partners for global manufacturers like Bowers & Wilkins, KEF, Marantz, and Pro-Ject, every product purchased through VIOLA is 100% genuine, tax-invoiced with GST, and protected by comprehensive authorized Indian brand warranties.
+        As certified direct retail partners for global manufacturers like Bowers & Wilkins, KEF, Marantz, and Audio-Technica, every product purchased through VIOLA is 100% genuine, tax-invoiced with GST, and protected by comprehensive authorized Indian brand warranties.
       </p>
 
       <div className="p-6 bg-[#F3F4F6] rounded-2xl not-prose my-6">
         <h3 className="text-sm font-semibold text-[#111111] mb-1">Our Listening Studio</h3>
         <p className="text-xs text-[#4B5563] leading-relaxed">
           VIOLA Audio Flagship Studio, Bandra West, Mumbai, Maharashtra 400050.<br />
-          Open Monday to Saturday, 10:30 AM to 7:30 PM (Private listening sessions by appointment).
+          Open Monday to Saturday: 11:00 AM – 8:40 PM • Sunday: 11:00 AM – 6:00 PM.<br />
+          Email: redefineaudio@gmail.com • Phone: +91 84240 34536
         </p>
       </div>
     </ContentPageShell>

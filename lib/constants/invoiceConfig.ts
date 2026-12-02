@@ -161,8 +161,8 @@ export const DEFAULT_INVOICE_CONFIG: InvoiceCustomizationConfig = {
     state: "Maharashtra",
     stateCode: "27",
     placeOfSupply: "Maharashtra (27)",
-    supportEmail: "support@violaaudio.in",
-    supportPhone: "+91 98765 43210",
+    supportEmail: "redefineaudio@gmail.com",
+    supportPhone: "+91 84240 34536",
     website: "www.violaaudio.in",
   },
   customerLabels: {

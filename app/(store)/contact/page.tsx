@@ -57,23 +57,23 @@ export default function ContactPage() {
 
             <div className="flex items-center gap-3 text-xs sm:text-sm text-[#4B5563]">
               <Mail className="w-4 h-4 text-[#111111] shrink-0" strokeWidth={1.5} />
-              <a href="mailto:support@violaaudio.in" className="hover:text-[#111111] underline">
-                support@violaaudio.in
+              <a href="mailto:redefineaudio@gmail.com" className="hover:text-[#111111] underline">
+                redefineaudio@gmail.com
               </a>
             </div>
 
             <div className="flex items-center gap-3 text-xs sm:text-sm text-[#4B5563]">
               <Phone className="w-4 h-4 text-[#111111] shrink-0" strokeWidth={1.5} />
-              <a href="tel:+919876543210" className="hover:text-[#111111]">
-                +91 98765 43210
+              <a href="tel:+918424034536" className="hover:text-[#111111]">
+                +91 84240 34536
               </a>
             </div>
 
             <div className="flex items-start gap-3 text-xs sm:text-sm text-[#4B5563]">
               <Clock className="w-4 h-4 text-[#111111] shrink-0 mt-0.5" strokeWidth={1.5} />
               <div>
-                Monday – Saturday: 10:30 AM – 7:30 PM<br />
-                Sunday: Closed (Private Bookings Only)
+                Monday – Saturday: 11:00 AM – 8:40 PM<br />
+                Sunday: 11:00 AM – 6:00 PM
               </div>
             </div>
           </div>
@@ -125,7 +125,7 @@ export default function ContactPage() {
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="+91 98765 43210"
+                  placeholder="+91 84240 34536"
                   className="w-full h-10 px-3.5 bg-white border border-[#E5E7EB] rounded-xl text-[#111111] focus:border-[#111111] focus:outline-none"
                 />
               </div>

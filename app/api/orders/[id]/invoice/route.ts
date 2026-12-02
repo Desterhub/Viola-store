@@ -727,8 +727,8 @@ export async function GET(
             <div style="color: #4B5563;">${invoiceConfig.company?.studioAddress || "Acoustic Studio, Bandra West, Mumbai, Maharashtra 400050"}</div>
             <div style="color: #4B5563; font-family: monospace;">CIN: ${invoiceConfig.company?.cin || "U32109MH2023PTC401829"}</div>
             <div class="contact-row">
-              <span>&#9742; ${invoiceConfig.company?.supportPhone || "+91 98765 43210"}</span>
-              <span>&#9993; ${invoiceConfig.company?.supportEmail || "support@violaaudio.in"}</span>
+              <span>&#9742; ${invoiceConfig.company?.supportPhone || "+91 84240 34536"}</span>
+              <span>&#9993; ${invoiceConfig.company?.supportEmail || "redefineaudio@gmail.com"}</span>
               <span>&#127760; ${invoiceConfig.company?.website || "www.violaaudio.in"}</span>
             </div>
           </div>

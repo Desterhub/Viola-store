@@ -238,14 +238,13 @@ export function Header() {
             )}
 
             {/* Account Icon */}
-            <Link
+            <a
               href={mounted && user ? "/account/orders" : "/login"}
-              prefetch={true}
               className="p-1.5 sm:p-2 text-[#111111] hover:text-black rounded-full hover:bg-[#F3F4F6] transition-colors"
               aria-label="My Account"
             >
               <User className="w-[18px] h-[18px] sm:w-5 sm:h-5" strokeWidth={1.25} />
-            </Link>
+            </a>
 
             {/* Wishlist Icon */}
             <Link
@@ -405,23 +404,19 @@ export function Header() {
                       </p>
                     </div>
                     <div className="flex gap-2 pt-1">
-                      <Link
+                      <a
                         href="/login"
-                        prefetch={true}
-                        onClick={() => setNavigatingHref("/login")}
                         className="flex-1 h-9 bg-[#181614] hover:bg-black text-white text-xs font-medium rounded-full flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <LogIn className="w-3.5 h-3.5" />
-                        <span>{navigatingHref === "/login" ? "Opening..." : "Sign In"}</span>
-                      </Link>
-                      <Link
+                        <span>Sign In</span>
+                      </a>
+                      <a
                         href="/signup"
-                        prefetch={true}
-                        onClick={() => setNavigatingHref("/signup")}
                         className="flex-1 h-9 bg-white border border-[#EBE5DB] hover:border-[#181614] text-[#181614] text-xs font-medium rounded-full flex items-center justify-center transition-colors"
                       >
-                        <span>{navigatingHref === "/signup" ? "Opening..." : "Join VIOLA"}</span>
-                      </Link>
+                        <span>Join VIOLA</span>
+                      </a>
                     </div>
                   </div>
                 )}

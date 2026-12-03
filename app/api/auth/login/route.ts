@@ -17,7 +17,7 @@ const ADMIN_EMAIL = "harsh@violaaudio.in";
 const ADMIN_USERNAME = "harsh";
 const ADMIN_PASS = "240405";
 
-async function createFallbackAdminResponse() {
+async function createFallbackAdminResponse(request?: NextRequest) {
   const token = await createAdminSessionToken();
   const response = NextResponse.json({
     success: true,
@@ -34,6 +34,13 @@ async function createFallbackAdminResponse() {
     path: "/",
     maxAge: ADMIN_SESSION_TTL_SECONDS,
   });
+  if (request) {
+    request.cookies.getAll().forEach((c) => {
+      if (c.name.startsWith("sb-")) {
+        response.cookies.set(c.name, "", { path: "/", maxAge: 0 });
+      }
+    });
+  }
   response.cookies.set(USER_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
 
   return response;
@@ -222,7 +229,7 @@ export async function POST(request: NextRequest) {
 
     if (!supabaseUrl || supabaseUrl.includes("placeholder") || !anonKey || !serviceRoleKey) {
       if (isConfiguredAdminAttempt) {
-        return await createFallbackAdminResponse();
+        return await createFallbackAdminResponse(request);
       }
       return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
@@ -291,7 +298,7 @@ export async function POST(request: NextRequest) {
     const userLookup = await findUserByEmail(adminSupabase, emailToUse);
     if (userLookup.error && isSupabaseReachabilityError(userLookup.error)) {
       if (isConfiguredAdminAttempt) {
-        return await createFallbackAdminResponse();
+        return await createFallbackAdminResponse(request);
       }
       return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
@@ -303,7 +310,7 @@ export async function POST(request: NextRequest) {
       existingUser = provisioned.user;
       if (!existingUser && provisioned.error) {
         if (isSupabaseReachabilityError(provisioned.error)) {
-          return await createFallbackAdminResponse();
+          return await createFallbackAdminResponse(request);
         }
         return NextResponse.json(
           { error: `Admin account setup failed: ${provisioned.errorMessage}` },
@@ -323,7 +330,7 @@ export async function POST(request: NextRequest) {
 
     if (authError && isSupabaseReachabilityError(authError)) {
       if (isConfiguredAdminAttempt) {
-        return await createFallbackAdminResponse();
+        return await createFallbackAdminResponse(request);
       }
       return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
@@ -332,7 +339,7 @@ export async function POST(request: NextRequest) {
       const provisioned = await ensureConfiguredAdmin(adminSupabase);
       if (provisioned.error) {
         if (isSupabaseReachabilityError(provisioned.error)) {
-          return await createFallbackAdminResponse();
+          return await createFallbackAdminResponse(request);
         }
         return NextResponse.json(
           { error: `Admin account sync failed: ${provisioned.errorMessage}` },
@@ -414,7 +421,16 @@ export async function POST(request: NextRequest) {
     });
 
     response.cookies.set(USER_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
-    if (role !== "admin" && role !== "staff") {
+    if (role === "admin" || role === "staff") {
+      const adminToken = await createAdminSessionToken();
+      response.cookies.set(ADMIN_SESSION_COOKIE, adminToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: ADMIN_SESSION_TTL_SECONDS,
+      });
+    } else {
       response.cookies.set(ADMIN_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
     }
 
@@ -422,7 +438,7 @@ export async function POST(request: NextRequest) {
   } catch (err: any) {
     if (isSupabaseReachabilityError(err)) {
       if (isConfiguredAdminAttempt) {
-        return await createFallbackAdminResponse();
+        return await createFallbackAdminResponse(request);
       }
       if (trimmedUser && passwordValue) {
         return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);

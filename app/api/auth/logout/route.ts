@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ADMIN_SESSION_COOKIE, USER_SESSION_COOKIE } from "@/lib/auth/admin-session";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
     await supabase.auth.signOut();
@@ -20,6 +20,11 @@ export async function POST() {
   };
   response.cookies.set(ADMIN_SESSION_COOKIE, "", clearOpts);
   response.cookies.set(USER_SESSION_COOKIE, "", clearOpts);
+  request.cookies.getAll().forEach((c) => {
+    if (c.name.startsWith("sb-")) {
+      response.cookies.set(c.name, "", { path: "/", maxAge: 0 });
+    }
+  });
 
   return response;
 }

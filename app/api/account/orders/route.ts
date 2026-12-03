@@ -12,6 +12,30 @@ import { syncFallbackOrdersToSupabase } from "@/lib/fallback/sync-to-supabase";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+function belongsStrictlyToUser(
+  order: { user_id?: string | null; email?: string | null },
+  userId: string,
+  userEmail: string | null
+): boolean {
+  const orderEmail = (order.email || "").trim().toLowerCase();
+
+  // If the order specifies an email AND the signed-in user has an email, they MUST match.
+  // This prevents two accounts sharing a phone number or stale user_id from ever leaking orders.
+  if (userEmail && orderEmail && orderEmail !== userEmail) {
+    return false;
+  }
+
+  // If the order is already owned by a specific user ID, it must match the current user (unless guest null).
+  if (order.user_id && order.user_id !== userId) {
+    return false;
+  }
+
+  return Boolean(
+    (userEmail && orderEmail === userEmail) ||
+      (order.user_id && order.user_id === userId)
+  );
+}
+
 export async function GET(req: NextRequest) {
   try {
     let user: { id: string; email?: string | null } | null = null;
@@ -34,15 +58,15 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ orders: [], message: "Unauthenticated" }, { status: 401 });
     }
 
+    const userEmail = (user.email || "").trim().toLowerCase() || null;
+
     const cookieOrders = (await getFallbackOrders(req.cookies)) as FallbackOrderRecord[];
     const fallbackOrders = getFallbackOrdersList(cookieOrders);
-    const matchingFallback = fallbackOrders.filter(
-      (o) =>
-        o.user_id === user?.id ||
-        (user?.email && o.email?.toLowerCase() === user.email.toLowerCase())
+    const matchingFallback = fallbackOrders.filter((o) =>
+      belongsStrictlyToUser(o, user!.id, userEmail)
     );
 
-    // Automatically push any surviving fallback orders from this browser/container into live Supabase
+    // Automatically push any surviving fallback orders belonging to THIS user into live Supabase
     if (matchingFallback.length > 0) {
       await syncFallbackOrdersToSupabase(matchingFallback).catch(() => {});
     }
@@ -51,30 +75,12 @@ export async function GET(req: NextRequest) {
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const isUuid = uuidRegex.test(user.id);
 
-    let userPhone = "";
-    if (isUuid) {
-      const { data: profile, error: profileError } = await adminClient
-        .from("profiles")
-        .select("phone")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (profileError && isSupabaseReachabilityError(profileError)) {
-        return NextResponse.json({ orders: matchingFallback });
-      }
-      userPhone = profile?.phone || "";
-    }
-
-    const userEmail = user.email?.toLowerCase();
-
     let query = adminClient
       .from("orders")
       .select("*, order_items(*)")
       .order("placed_at", { ascending: false });
 
-    if (isUuid && userEmail && userPhone) {
-      query = query.or(`user_id.eq.${user.id},email.ilike.${userEmail},phone.eq.${userPhone}`);
-    } else if (isUuid && userEmail) {
+    if (isUuid && userEmail) {
       query = query.or(`user_id.eq.${user.id},email.ilike.${userEmail}`);
     } else if (userEmail) {
       query = query.ilike("email", userEmail);
@@ -94,16 +100,29 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    if (isUuid && orders && orders.length > 0) {
-      const unlinked = orders.filter((o) => !o.user_id || o.user_id !== user.id);
-      if (unlinked.length > 0) {
-        for (const o of unlinked) {
-          await adminClient.from("orders").update({ user_id: user.id }).eq("id", o.id);
-        }
+    // Strict ownership enforcement: never return orders whose email or user_id belongs to someone else
+    const scopedOrders = (orders || []).filter((o) =>
+      belongsStrictlyToUser(o, user!.id, userEmail)
+    );
+
+    // Only attach user_id to genuinely unlinked guest orders (user_id === null) whose email matches exactly
+    if (isUuid && userEmail && scopedOrders.length > 0) {
+      const guestUnlinked = scopedOrders.filter(
+        (o) => !o.user_id && (o.email || "").trim().toLowerCase() === userEmail
+      );
+      for (const o of guestUnlinked) {
+        await adminClient
+          .from("orders")
+          .update({ user_id: user.id })
+          .eq("id", o.id)
+          .is("user_id", null);
       }
     }
 
-    return NextResponse.json({ orders: orders || [] });
+    return NextResponse.json(
+      { orders: scopedOrders },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: any) {
     console.error("Account orders route error:", err);
     return NextResponse.json({ error: err.message || "Failed to load orders" }, { status: 500 });

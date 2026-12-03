@@ -56,10 +56,12 @@ export default function MyOrdersPage() {
     async function loadOrders() {
       try {
         let currentUserId: string | null = null;
+        let currentUserEmail: string | null = null;
         try {
           const { data: { user } } = await supabase.auth.getUser();
           if (user) {
             currentUserId = user.id;
+            currentUserEmail = user.email?.toLowerCase() || null;
             const { data: profile } = await supabase
               .from("profiles")
               .select("full_name")
@@ -82,6 +84,7 @@ export default function MyOrdersPage() {
             const sessionJson = await sessionRes.json();
             if (sessionJson?.authenticated && sessionJson?.user) {
               currentUserId = sessionJson.user.id;
+              currentUserEmail = sessionJson.user.email?.toLowerCase() || null;
               const fallbackName = sessionJson.profile?.full_name || sessionJson.user.email || "";
               setUserName(String(fallbackName).split(" ")[0]);
             }
@@ -90,27 +93,33 @@ export default function MyOrdersPage() {
 
         if (!currentUserId) return;
 
-        // 1. Fetch through API endpoint for robust auth linking and live server-side data
-        const res = await fetch("/api/account/orders");
+        // 1. Fetch strictly scoped user orders from server API
+        const res = await fetch("/api/account/orders", { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          if (json.orders && json.orders.length > 0) {
-            setOrders(json.orders);
-            setExpandedOrderId(json.orders[0].id);
-            return;
+          const serverOrders = Array.isArray(json.orders) ? json.orders : [];
+          setOrders(serverOrders);
+          if (serverOrders.length > 0) {
+            setExpandedOrderId(serverOrders[0].id);
           }
+          return;
         }
 
-        // 2. Direct client query fallback
+        // 2. Direct client query fallback (also verify email match)
         const { data: userOrders } = await supabase
           .from("orders")
           .select("*, order_items(*)")
           .eq("user_id", currentUserId)
           .order("placed_at", { ascending: false });
 
-        if (userOrders && userOrders.length > 0) {
-          setOrders(userOrders);
-          setExpandedOrderId(userOrders[0].id);
+        const scopedFallback = (userOrders || []).filter((o: any) => {
+          const oEmail = (o.email || "").trim().toLowerCase();
+          return !currentUserEmail || !oEmail || oEmail === currentUserEmail;
+        });
+
+        if (scopedFallback.length > 0) {
+          setOrders(scopedFallback);
+          setExpandedOrderId(scopedFallback[0].id);
         }
       } catch {
         // Fallback

@@ -219,7 +219,34 @@ export default function AdminOrdersPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <button
+            onClick={async () => {
+              try {
+                const res = await fetch("/api/admin/recover-fallback", { method: "POST" });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Recovery failed");
+                if (data.restoredCount > 0) {
+                  toast.success(
+                    `Restored ${data.restoredCount} order(s) (#${data.restoredOrderNumbers.join(", #")}) to Supabase`
+                  );
+                  await fetchOrders(true);
+                } else if (!data.dbReachable) {
+                  toast.error("Database unreachable right now");
+                } else {
+                  toast.info(
+                    "No un-synced fallback orders found in this browser's cookies. Visit /account/orders in the browser that placed the order to auto-sync it."
+                  );
+                }
+              } catch (err: any) {
+                toast.error(err?.message || "Failed to recover browser orders");
+              }
+            }}
+            className="h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 transition-colors"
+            title="Restore any orders stored in this browser's fallback cookies into Supabase"
+          >
+            <span>Recover Browser Orders</span>
+          </button>
           <button
             onClick={() => {
               fetchOrders(true);

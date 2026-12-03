@@ -47,7 +47,7 @@ export interface SyncedCustomer {
 interface AdminStoreState {
   orders: SyncedOrder[];
   customers: SyncedCustomer[];
-  products: any[];
+  lowStockCount: number;
   hasHydratedOrders: boolean;
   hasHydratedCustomers: boolean;
   lastSyncedAt: number;
@@ -67,7 +67,6 @@ function mergeOrders(serverOrders: SyncedOrder[], localOrders: SyncedOrder[]): S
   const byKey = new Map<string, SyncedOrder>();
   const seenNums = new Set<number>();
 
-  // Server orders take precedence on status/tracking updates
   for (const o of [...serverOrders, ...localOrders]) {
     if (!o) continue;
     const idKey = String(o.id || o.order_number || "");
@@ -170,7 +169,7 @@ export const useAdminStore = create<AdminStoreState>()(
     (set, get) => ({
       orders: [],
       customers: [],
-      products: [],
+      lowStockCount: 0,
       hasHydratedOrders: false,
       hasHydratedCustomers: false,
       lastSyncedAt: 0,
@@ -230,33 +229,25 @@ export const useAdminStore = create<AdminStoreState>()(
 
       syncFromServer: async (force = false) => {
         const state = get();
-        if (!force && Date.now() - state.lastSyncedAt < 2500 && state.hasHydratedOrders) {
+        if (!force && Date.now() - state.lastSyncedAt < 5000 && state.hasHydratedOrders) {
           return;
         }
         if (inflightSync) return inflightSync;
 
         inflightSync = (async () => {
           try {
-            const [ordersRes, customersRes, productsRes] = await Promise.all([
-              fetch("/api/admin/orders", { cache: "no-store" }).catch(() => null),
-              fetch("/api/admin/customers", { cache: "no-store" }).catch(() => null),
-              fetch("/api/admin/products", { cache: "no-store" }).catch(() => null),
-            ]);
+            const res = await fetch("/api/admin/sync", { cache: "no-store" });
+            if (!res.ok) return;
 
-            const serverOrders =
-              ordersRes && ordersRes.ok
-                ? ((await ordersRes.json().catch(() => ({}))).orders as SyncedOrder[]) || []
-                : [];
+            const json = await res.json().catch(() => null);
+            if (!json) return;
 
-            const serverCustomers =
-              customersRes && customersRes.ok
-                ? ((await customersRes.json().catch(() => ({}))).customers as SyncedCustomer[]) || []
-                : [];
-
-            const serverProducts =
-              productsRes && productsRes.ok
-                ? ((await productsRes.json().catch(() => ({}))).products as any[]) || []
-                : null;
+            const serverOrders = Array.isArray(json.orders) ? (json.orders as SyncedOrder[]) : [];
+            const serverCustomers = Array.isArray(json.customers)
+              ? (json.customers as SyncedCustomer[])
+              : [];
+            const lowStockCount =
+              typeof json.lowStockCount === "number" ? json.lowStockCount : get().lowStockCount;
 
             const current = get();
             const mergedOrders = mergeOrders(serverOrders, current.orders);
@@ -269,11 +260,13 @@ export const useAdminStore = create<AdminStoreState>()(
             set({
               orders: mergedOrders,
               customers: mergedCustomers,
-              products: serverProducts ?? current.products,
+              lowStockCount,
               hasHydratedOrders: true,
               hasHydratedCustomers: true,
               lastSyncedAt: Date.now(),
             });
+          } catch {
+            // Preserve local persisted orders/customers on transient network issues
           } finally {
             inflightSync = null;
           }
@@ -287,6 +280,7 @@ export const useAdminStore = create<AdminStoreState>()(
       partialize: (state) => ({
         orders: state.orders.slice(0, 50),
         customers: state.customers.slice(0, 100),
+        lowStockCount: state.lowStockCount,
       }),
     }
   )

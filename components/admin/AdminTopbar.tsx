@@ -24,7 +24,7 @@ export function AdminTopbar() {
   useEffect(() => {
     syncFromServer();
     const interval = setInterval(() => {
-      if (document.visibilityState === "visible") syncFromServer(true);
+      if (document.visibilityState === "visible") syncFromServer(false);
     }, 15000);
     return () => clearInterval(interval);
   }, [syncFromServer]);

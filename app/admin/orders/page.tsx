@@ -116,7 +116,7 @@ export default function AdminOrdersPage() {
     fetchOrders();
 
     const handleFocus = () => {
-      fetchOrders(true);
+      fetchOrders(false);
     };
     window.addEventListener("focus", handleFocus);
 
@@ -124,7 +124,7 @@ export default function AdminOrdersPage() {
       if (document.visibilityState === "visible") {
         fetchOrders(true);
       }
-    }, 10000);
+    }, 15000);
 
     return () => {
       window.removeEventListener("focus", handleFocus);

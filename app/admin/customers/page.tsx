@@ -29,14 +29,14 @@ export default function AdminCustomersPage() {
   useEffect(() => {
     syncFromServer();
 
-    const handleFocus = () => syncFromServer(true);
+    const handleFocus = () => syncFromServer(false);
     window.addEventListener("focus", handleFocus);
 
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
         syncFromServer(true);
       }
-    }, 10000);
+    }, 15000);
 
     return () => {
       window.removeEventListener("focus", handleFocus);

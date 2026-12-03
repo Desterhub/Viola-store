@@ -37,7 +37,7 @@ export function AdminDashboardClient({
 }: AdminDashboardClientProps) {
   const storeOrders = useAdminStore((s) => s.orders);
   const storeCustomers = useAdminStore((s) => s.customers);
-  const storeProducts = useAdminStore((s) => s.products);
+  const storeLowStockCount = useAdminStore((s) => s.lowStockCount);
   const hasHydratedOrders = useAdminStore((s) => s.hasHydratedOrders);
   const syncFromServer = useAdminStore((s) => s.syncFromServer);
   const recordPlacedOrder = useAdminStore((s) => s.recordPlacedOrder);
@@ -55,10 +55,10 @@ export function AdminDashboardClient({
   }, [initialRecentOrders, recordPlacedOrder]);
 
   useEffect(() => {
-    syncFromServer(true);
+    syncFromServer();
 
     const handleFocus = () => {
-      syncFromServer(true);
+      syncFromServer();
     };
     window.addEventListener("focus", handleFocus);
 
@@ -66,7 +66,7 @@ export function AdminDashboardClient({
       if (document.visibilityState === "visible") {
         syncFromServer(true);
       }
-    }, 10000);
+    }, 15000);
 
     return () => {
       window.removeEventListener("focus", handleFocus);
@@ -87,12 +87,7 @@ export function AdminDashboardClient({
     const ordersCount = useLive ? activeOrders.length : initialStats.orders_count;
     const customersCount =
       storeCustomers.length > 0 ? storeCustomers.length : initialStats.customers_count;
-    const lowStockCount =
-      storeProducts.length > 0
-        ? storeProducts.filter(
-            (p: any) => Number(p.stock_qty ?? 10) <= Number(p.low_stock_threshold ?? 5)
-          ).length
-        : initialStats.low_stock_count;
+    const lowStockCount = storeLowStockCount || initialStats.low_stock_count;
 
     const dailyMap: Record<string, number> = {};
     activeOrders.forEach((o) => {
@@ -122,7 +117,7 @@ export function AdminDashboardClient({
     activeOrders,
     hasHydratedOrders,
     storeCustomers.length,
-    storeProducts,
+    storeLowStockCount,
     initialStats,
   ]);
 

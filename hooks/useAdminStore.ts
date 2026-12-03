@@ -40,6 +40,7 @@ export interface SyncedCustomer {
     status: string;
     placed_at: string;
     shipping_address?: any;
+    order_items?: any[];
   }>;
 }
 
@@ -60,6 +61,7 @@ interface AdminStoreState {
     phone?: string;
   }) => void;
   patchOrderLocal: (orderId: string, patch: Partial<SyncedOrder>) => void;
+  removeOrderLocal: (orderId: string) => void;
   patchCustomerLocal: (customerId: string, patch: Partial<SyncedCustomer>) => void;
   syncFromServer: (force?: boolean) => Promise<void>;
 }
@@ -154,13 +156,23 @@ function mergeCustomers(
         status: ord.status || "new",
         placed_at: ord.placed_at,
         shipping_address: ord.shipping_address,
+        order_items: ord.order_items || [],
       });
       cust.ordersCount += 1;
       cust.totalSpent += Number(ord.total || 0);
     }
   }
 
-  return Array.from(byEmail.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+  return Array.from(byEmail.values())
+    .map((cust) => ({
+      ...cust,
+      orders: (cust.orders || []).sort((a, b) => {
+        const ta = a.placed_at ? new Date(a.placed_at).getTime() : 0;
+        const tb = b.placed_at ? new Date(b.placed_at).getTime() : 0;
+        return tb - ta;
+      }),
+    }))
+    .sort((a, b) => b.totalSpent - a.totalSpent);
 }
 
 // Clear any legacy per-browser cache so all browsers stay strictly aligned to the server truth.
@@ -227,6 +239,19 @@ export const useAdminStore = create<AdminStoreState>()((set, get) => ({
     set((state) => ({
       orders: state.orders.map((o) => (o.id === orderId ? { ...o, ...patch } : o)),
     }));
+  },
+
+  removeOrderLocal: (orderId) => {
+    set((state) => {
+      const nextOrders = state.orders.filter(
+        (o) => String(o.id) !== String(orderId) && String(o.order_number) !== String(orderId)
+      );
+      const nextCustomers = mergeCustomers(state.customers, [], nextOrders);
+      return {
+        orders: nextOrders,
+        customers: nextCustomers,
+      };
+    });
   },
 
   patchCustomerLocal: (customerId, patch) => {

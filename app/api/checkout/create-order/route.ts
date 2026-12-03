@@ -182,24 +182,16 @@ export async function POST(req: NextRequest) {
 
     const adminClient = createAdminClient();
 
+    // Never link guest orders to another user by shared phone number; match strictly by exact email
     if (!userId && contact?.email) {
       try {
-        const { data: profile } = await adminClient
-          .from("profiles")
-          .select("id")
-          .eq("phone", contact.phone || "")
-          .maybeSingle();
-
-        if (profile?.id) {
-          userId = profile.id;
-        } else {
-          const {
-            data: { users },
-          } = await adminClient.auth.admin.listUsers();
-          const matched = users?.find((u) => u.email?.toLowerCase() === contact.email?.toLowerCase());
-          if (matched?.id) {
-            userId = matched.id;
-          }
+        const targetEmail = contact.email.trim().toLowerCase();
+        const {
+          data: { users },
+        } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 200 });
+        const matched = users?.find((u) => (u.email || "").trim().toLowerCase() === targetEmail);
+        if (matched?.id) {
+          userId = matched.id;
         }
       } catch {
         // Continue

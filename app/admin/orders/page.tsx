@@ -19,6 +19,7 @@ import {
   PackageCheck,
   Check,
   ShoppingBag,
+  Trash2,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { useAdminStore } from "@/hooks/useAdminStore";
@@ -50,6 +51,8 @@ export default function AdminOrdersPage() {
   const hasHydratedOrders = useAdminStore((s) => s.hasHydratedOrders);
   const syncFromServer = useAdminStore((s) => s.syncFromServer);
   const patchOrderLocal = useAdminStore((s) => s.patchOrderLocal);
+  const removeOrderLocal = useAdminStore((s) => s.removeOrderLocal);
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<"All" | "New" | "Processing" | "Shipped" | "Delivered">("All");
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
@@ -103,6 +106,34 @@ export default function AdminOrdersPage() {
   }, [storeOrders]);
 
   const loading = !hasHydratedOrders && orders.length === 0;
+
+  const handleDeleteOrder = async (order: AdminOrder) => {
+    const confirmed = window.confirm(
+      `Delete order ${order.orderNumber} (${order.customerName}) permanently from orders & customer history?`
+    );
+    if (!confirmed) return;
+
+    setDeletingOrderId(order.id);
+    try {
+      const res = await fetch(
+        `/api/admin/orders?orderId=${encodeURIComponent(order.id)}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete order");
+
+      removeOrderLocal(order.id);
+      if (selectedOrder?.id === order.id) {
+        setSelectedOrder(null);
+      }
+      toast.success(`Order ${order.orderNumber} deleted`);
+      await fetchOrders(true);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete order");
+    } finally {
+      setDeletingOrderId(null);
+    }
+  };
 
   const fetchOrders = async (force = false) => {
     await syncFromServer(force);
@@ -368,7 +399,7 @@ export default function AdminOrdersPage() {
                         {o.status}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
                       <button
                         onClick={() => {
                           setSelectedOrder(o);
@@ -379,6 +410,14 @@ export default function AdminOrdersPage() {
                         className="px-3.5 py-1 bg-[#181614] text-white hover:bg-black rounded-full text-xs font-medium cursor-pointer transition-colors"
                       >
                         Manage
+                      </button>
+                      <button
+                        onClick={() => handleDeleteOrder(o)}
+                        disabled={deletingOrderId === o.id}
+                        title={`Delete ${o.orderNumber}`}
+                        className="p-1.5 rounded-full border border-red-200 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 align-middle"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -549,15 +588,26 @@ export default function AdminOrdersPage() {
                   </div>
                 </div>
 
-                <div className="pt-2 flex items-center justify-between border-t border-[#EBE3D5]">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewInvoiceOrder(selectedOrder.rawOrder || selectedOrder)}
-                    className="text-xs text-[#581825] font-semibold hover:underline inline-flex items-center gap-1.5"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Open Full Tax Invoice</span>
-                  </button>
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#EBE3D5]">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewInvoiceOrder(selectedOrder.rawOrder || selectedOrder)}
+                      className="text-xs text-[#581825] font-semibold hover:underline inline-flex items-center gap-1.5"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Open Full Tax Invoice</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteOrder(selectedOrder)}
+                      disabled={deletingOrderId === selectedOrder.id}
+                      className="text-xs text-red-600 font-medium hover:underline inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{deletingOrderId === selectedOrder.id ? "Deleting..." : "Delete Order"}</span>
+                    </button>
+                  </div>
 
                   <div className="flex gap-2">
                     <button

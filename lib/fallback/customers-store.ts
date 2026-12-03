@@ -33,6 +33,7 @@ export interface AdminCustomerView {
     status: string;
     placed_at: string;
     shipping_address?: any;
+    order_items?: any[];
   }>;
 }
 
@@ -308,10 +309,20 @@ export function buildMergedCustomersDirectory(params: {
         status: order.status || "new",
         placed_at: order.placed_at,
         shipping_address: order.shipping_address,
+        order_items: order.order_items || [],
       });
       entry.ordersCount += 1;
       entry.totalSpent += Number(order.total || 0);
     }
+  }
+
+  // Keep each customer's order hierarchy sorted chronologically (newest -> oldest)
+  for (const cust of Array.from(byKey.values())) {
+    cust.orders.sort((a, b) => {
+      const ta = a.placed_at ? new Date(a.placed_at).getTime() : 0;
+      const tb = b.placed_at ? new Date(b.placed_at).getTime() : 0;
+      return tb - ta;
+    });
   }
 
   return Array.from(byKey.values()).sort((a, b) => {

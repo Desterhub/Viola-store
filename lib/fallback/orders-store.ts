@@ -136,6 +136,24 @@ export function updateFallbackOrder(
   return updated;
 }
 
+export function deleteFallbackOrder(orderIdOrNum: string): boolean {
+  const list = getFallbackOrdersList();
+  const numCandidate = parseInt(String(orderIdOrNum).replace(/\D/g, ""), 10);
+  const next = list.filter((o) => {
+    const matches =
+      String(o.id) === String(orderIdOrNum) ||
+      (numCandidate && Number(o.order_number) === numCandidate);
+    return !matches;
+  });
+
+  if (next.length !== list.length) {
+    globalThis.__violaFallbackOrders = next;
+    writeDiskOrders(next);
+    return true;
+  }
+  return false;
+}
+
 export function findFallbackOrderByIdOrNumber(
   orderIdOrNum: string,
   cookieOrders?: FallbackOrderRecord[] | null

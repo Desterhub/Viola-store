@@ -30,7 +30,7 @@ export async function GET() {
               .select("id, full_name, phone, role, is_blocked, created_at"),
             adminClient
               .from("orders")
-              .select("id, user_id, email, phone, status, total, order_number, placed_at, shipping_address")
+              .select("id, user_id, email, phone, status, total, order_number, placed_at, shipping_address, order_items(id, name_snapshot, unit_price, qty, variant_label)")
               .order("placed_at", { ascending: false }),
             adminClient.auth.admin.listUsers({ page: 1, perPage: 200 }),
           ]),

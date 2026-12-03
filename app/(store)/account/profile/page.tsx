@@ -22,10 +22,24 @@ export default function ProfilePage() {
   const supabase = createClient();
 
   useEffect(() => {
+    let active = true;
     async function fetchUserProfile() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
+        const res = await fetch("/api/account/profile", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (active) {
+            setEmail(json.email || "");
+            setName(json.full_name || "");
+            setPhone(json.phone || "");
+          }
+          return;
+        }
+
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user && active) {
           setEmail(user.email || "");
           const { data: profile } = await supabase
             .from("profiles")
@@ -37,47 +51,33 @@ export default function ProfilePage() {
             setName(profile.full_name || "");
             setPhone(profile.phone || "");
           }
-          return;
         }
       } catch {
-        // Check fallback session below
-      }
-
-      try {
-        const res = await fetch("/api/auth/session", { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          if (json?.authenticated && json?.user) {
-            setEmail(json.user.email || "");
-            setName(json.profile?.full_name || "");
-            setPhone(json.profile?.phone || "");
-          }
-        }
-      } catch {
-        // Ignore
+        // Ignore network errors cleanly so loader never hangs
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     fetchUserProfile();
+    return () => {
+      active = false;
+    };
   }, [supabase]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({
+      const res = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           full_name: name.trim(),
           phone: phone.trim(),
-        })
-        .eq("id", user.id);
-
-      if (error) throw error;
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to update profile");
       toast.success("Profile updated successfully");
     } catch (err: any) {
       toast.error(err.message || "Failed to update profile");

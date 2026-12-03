@@ -3,11 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { User, Package, Heart, MapPin, LogOut } from "lucide-react";
+import { User, Package, Heart, MapPin, LogOut, LayoutDashboard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 const ACCOUNT_NAV = [
+  { name: "Dashboard", href: "/account/dashboard", icon: LayoutDashboard },
   { name: "My Profile", href: "/account/profile", icon: User },
   { name: "My Orders", href: "/account/orders", icon: Package },
   { name: "Wishlist", href: "/account/wishlist", icon: Heart },

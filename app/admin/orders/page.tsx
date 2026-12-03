@@ -20,6 +20,7 @@ import {
   Check,
   ShoppingBag,
   Trash2,
+  MessageCircle,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { useAdminStore } from "@/hooks/useAdminStore";
@@ -44,6 +45,97 @@ interface AdminOrder {
   trackingNumber?: string;
   courier?: string;
   rawOrder?: any;
+}
+
+function formatWhatsAppPhone(rawPhone?: string): string {
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 11 && digits.startsWith("0")) return `91${digits.slice(1)}`;
+  return digits.length >= 10 ? digits : "";
+}
+
+function buildWhatsAppStatusMessage(params: {
+  order: AdminOrder;
+  stage: AdminOrder["status"];
+  courier?: string;
+  trackingNumber?: string;
+}): string {
+  const { order, stage, courier, trackingNumber } = params;
+  const stageMeta: Record<AdminOrder["status"], { label: string; note: string }> = {
+    New: {
+      label: "Order Confirmed (New)",
+      note: "Thank you for your order with VIOLA Audio. Our team has confirmed your order and queued it for preparation.",
+    },
+    Processing: {
+      label: "Processing (Packed & Quality Checked)",
+      note: "Your audio gear has passed our quality inspection and is being carefully packed for dispatch.",
+    },
+    Shipped: {
+      label: "Shipped (In Transit)",
+      note: "Great news! Your order has been dispatched and is on its way to you.",
+    },
+    Delivered: {
+      label: "Delivered",
+      note: "Your VIOLA Audio order has been delivered. We hope it brings rich, meaningful sound to your space!",
+    },
+    Cancelled: {
+      label: "Cancelled",
+      note: "As updated in our system, this order has been marked as cancelled. Please reply here if you need any assistance or refund support.",
+    },
+  };
+
+  const info = stageMeta[stage] || stageMeta.New;
+  const itemsLines =
+    order.items && order.items.length > 0
+      ? order.items
+          .map(
+            (it: any) =>
+              `• ${it.name_snapshot || "VIOLA Audio Gear"} (Qty: ${it.qty || 1}) — ${formatINR(
+                (Number(it.unit_price) || 0) * (Number(it.qty) || 1)
+              )}`
+          )
+          .join("\n")
+      : `• Order ${order.orderNumber}`;
+
+  const trackingLines: string[] = [];
+  if (stage === "Shipped" || stage === "Delivered") {
+    if (courier?.trim()) trackingLines.push(`*Courier Partner:* ${courier.trim()}`);
+    if (trackingNumber?.trim()) trackingLines.push(`*Tracking / AWB:* ${trackingNumber.trim()}`);
+  }
+
+  return [
+    `Hello ${order.customerName || "Valued Customer"},`,
+    "",
+    `Greetings from *VIOLA Audio*. Here is an update regarding your order:`,
+    "",
+    `*Order ID:* ${order.orderNumber}`,
+    `*Order Date:* ${order.date}`,
+    `*Current Status:* ${info.label}`,
+    `*Order Total:* ${formatINR(order.amount)}`,
+    ...(trackingLines.length > 0 ? ["", ...trackingLines] : []),
+    "",
+    `*Items Ordered:*`,
+    itemsLines,
+    "",
+    info.note,
+    "",
+    `View live status & invoice: https://viola-store.vercel.app/account/orders`,
+    "",
+    `Warm regards,`,
+    `*VIOLA Audio Concierge*`,
+  ].join("\n");
+}
+
+function getWhatsAppUpdateUrl(params: {
+  order: AdminOrder;
+  stage: AdminOrder["status"];
+  courier?: string;
+  trackingNumber?: string;
+}): string {
+  const phone = formatWhatsAppPhone(params.order.customerPhone);
+  const text = encodeURIComponent(buildWhatsAppStatusMessage(params));
+  return phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
 }
 
 export default function AdminOrdersPage() {
@@ -201,8 +293,7 @@ export default function AdminOrdersPage() {
     Delivered: orders.filter((o) => o.status === "Delivered").length,
   };
 
-  const handleUpdateStatus = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveOrderStatus = async (openWhatsAppAfterSave: boolean) => {
     if (!selectedOrder) return;
 
     setUpdating(true);
@@ -230,13 +321,38 @@ export default function AdminOrdersPage() {
         courier: courier.trim() || undefined,
       });
 
-      toast.success(`Order ${selectedOrder.orderNumber} updated to ${newStatus}`);
+      const waUrl = getWhatsAppUpdateUrl({
+        order: selectedOrder,
+        stage: newStatus,
+        courier,
+        trackingNumber,
+      });
+
+      if (openWhatsAppAfterSave) {
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+        toast.success(
+          `Order ${selectedOrder.orderNumber} updated to ${newStatus} — opening WhatsApp`
+        );
+      } else {
+        toast.success(`Order ${selectedOrder.orderNumber} updated to ${newStatus}`, {
+          action: {
+            label: "WhatsApp Customer",
+            onClick: () => window.open(waUrl, "_blank", "noopener,noreferrer"),
+          },
+        });
+      }
+
       setSelectedOrder(null);
     } catch (err: any) {
       toast.error(err.message || "Failed to update order");
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleUpdateStatus = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveOrderStatus(false);
   };
 
   return (
@@ -477,9 +593,26 @@ export default function AdminOrdersPage() {
               
               {/* Customer & Shipping Details */}
               <div className="bg-[#FDFBF7] p-4 rounded-xl border border-[#EBE3D5] space-y-2">
-                <div className="flex items-center gap-2 font-serif font-semibold text-[#1C1614] text-xs uppercase tracking-wider border-b border-[#EBE3D5] pb-1.5">
-                  <User className="w-3.5 h-3.5 text-[#581825]" />
-                  <span>Customer &amp; Shipping Destination</span>
+                <div className="flex items-center justify-between gap-2 border-b border-[#EBE3D5] pb-1.5">
+                  <div className="flex items-center gap-2 font-serif font-semibold text-[#1C1614] text-xs uppercase tracking-wider">
+                    <User className="w-3.5 h-3.5 text-[#581825]" />
+                    <span>Customer &amp; Shipping Destination</span>
+                  </div>
+                  <a
+                    href={getWhatsAppUpdateUrl({
+                      order: selectedOrder,
+                      stage: newStatus,
+                      courier,
+                      trackingNumber,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] hover:bg-[#BBF7D0] text-[11px] font-semibold transition-colors"
+                    title="Open pre-filled professional order update message on WhatsApp"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>WhatsApp Customer</span>
+                  </a>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
@@ -609,13 +742,23 @@ export default function AdminOrdersPage() {
                     </button>
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedOrder(null)}
                       className="h-9 px-4 rounded-full border border-[#EBE3D5] text-[#736E67] hover:bg-white"
                     >
                       Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updating}
+                      onClick={() => saveOrderStatus(true)}
+                      className="h-9 px-4 rounded-full bg-[#15803D] text-white hover:bg-[#166534] font-semibold shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+                      title="Save this status update and open a pre-filled WhatsApp message to the customer"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>{updating ? "Saving..." : "Save & WhatsApp"}</span>
                     </button>
                     <button
                       type="submit"

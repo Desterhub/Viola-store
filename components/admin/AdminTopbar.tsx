@@ -13,8 +13,38 @@ export function AdminTopbar() {
   const { toggleSidebar } = useAdmin();
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [adminUser, setAdminUser] = useState({ name: "Administrator", email: "" });
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [recentAlerts, setRecentAlerts] = useState<any[]>([]);
+  const [adminUser, setAdminUser] = useState({ name: "Harsh", email: "harsh@violaaudio.in" });
   const supabase = createClient();
+
+  useEffect(() => {
+    async function loadAlerts() {
+      try {
+        const res = await fetch("/api/admin/orders", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.orders)) {
+            setRecentAlerts(json.orders.slice(0, 5));
+          }
+        }
+      } catch {
+        // Ignore
+      }
+    }
+    loadAlerts();
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadAlerts();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleGlobalSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    router.push(`/admin/orders?q=${encodeURIComponent(q)}`);
+  };
 
   useEffect(() => {
     async function loadAdminInfo() {
@@ -85,7 +115,7 @@ export function AdminTopbar() {
         </button>
 
         {/* Global Admin Search Pill */}
-        <div className="relative w-full max-w-[200px] xs:max-w-[260px] sm:max-w-xs md:max-w-md">
+        <form onSubmit={handleGlobalSearch} className="relative w-full max-w-[200px] xs:max-w-[260px] sm:max-w-xs md:max-w-md">
           <Search
             className="absolute left-3.5 top-3 w-4 h-4 text-[#9CA3AF] pointer-events-none"
             strokeWidth={1.5}
@@ -94,10 +124,10 @@ export function AdminTopbar() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search orders, products..."
+            placeholder="Search orders, customers..."
             className="w-full h-10 pl-9 sm:pl-10 pr-3 sm:pr-4 bg-[#F9F7F3] rounded-full text-xs text-[#181614] border border-[#EBE5DB] placeholder:text-[#9CA3AF] focus:bg-white focus:border-[#C9A227] focus:outline-none transition-all"
           />
-        </div>
+        </form>
       </div>
 
       {/* Right side: View Store + Notifications + Admin User Dropdown */}
@@ -113,13 +143,58 @@ export function AdminTopbar() {
         </Link>
 
         {/* Notification Bell */}
-        <button
-          className="relative p-2 text-[#736E67] hover:text-[#181614] rounded-full hover:bg-[#F9F7F3] transition-colors"
-          aria-label="Notifications"
-          onClick={() => toast.info("No unread admin notifications")}
-        >
-          <Bell className="w-4 h-4" strokeWidth={1.5} />
-        </button>
+        <div className="relative">
+          <button
+            className="relative p-2 text-[#736E67] hover:text-[#181614] rounded-full hover:bg-[#F9F7F3] transition-colors"
+            aria-label="Notifications"
+            onClick={() => setNotifOpen((prev) => !prev)}
+          >
+            <Bell className="w-4 h-4" strokeWidth={1.5} />
+            {recentAlerts.filter((o) => (o.status || "").toLowerCase() === "new").length > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#C9A227]" />
+            )}
+          </button>
+
+          {notifOpen && (
+            <div
+              className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-floating border border-[#EBE5DB] py-2 z-50"
+              onMouseLeave={() => setNotifOpen(false)}
+            >
+              <div className="px-4 py-2 border-b border-[#EBE5DB] flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#181614]">Recent Order Alerts</span>
+                <Link
+                  href="/admin/orders"
+                  onClick={() => setNotifOpen(false)}
+                  className="text-[11px] text-[#C9A227] font-medium hover:underline"
+                >
+                  View All
+                </Link>
+              </div>
+              {recentAlerts.length === 0 ? (
+                <div className="px-4 py-4 text-xs text-[#736E67]">No recent order alerts</div>
+              ) : (
+                <div className="max-h-64 overflow-y-auto divide-y divide-[#F9F7F3]">
+                  {recentAlerts.map((ord) => (
+                    <Link
+                      key={ord.id}
+                      href={`/admin/orders?q=${encodeURIComponent(String(ord.order_number))}`}
+                      onClick={() => setNotifOpen(false)}
+                      className="block px-4 py-2.5 hover:bg-[#F9F7F3] transition-colors"
+                    >
+                      <div className="flex items-center justify-between text-xs font-medium text-[#181614]">
+                        <span>Order #{ord.order_number}</span>
+                        <span>₹ {Number(ord.total || 0).toLocaleString("en-IN")}</span>
+                      </div>
+                      <p className="text-[11px] text-[#736E67] truncate">
+                        {(ord.shipping_address as any)?.name || ord.email}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Admin Profile Dropdown */}
         <div className="relative">

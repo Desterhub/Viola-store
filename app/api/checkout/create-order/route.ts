@@ -11,6 +11,7 @@ import {
   signDataToken,
 } from "@/lib/auth/admin-session";
 import { saveFallbackOrder, type FallbackOrderRecord } from "@/lib/fallback/orders-store";
+import { upsertFallbackCustomer } from "@/lib/fallback/customers-store";
 import { sendOrderConfirmationEmail } from "@/lib/email/sendOrderEmail";
 
 export async function POST(req: NextRequest) {
@@ -99,8 +100,15 @@ export async function POST(req: NextRequest) {
         order_items: mappedOrderItems,
       };
 
-      // Save to process/disk shared store so Admin Portal sees it immediately
+      // Save to process/disk shared store so Admin Portal sees order & customer immediately
       saveFallbackOrder(newOrder);
+      upsertFallbackCustomer({
+        id: userId,
+        email: contact.email,
+        fullName: shippingAddress.name,
+        phone: contact.phone || shippingAddress.phone,
+        joinedAt: placedAt,
+      });
 
       // Also sync in browser cookie across serverless restarts
       const existingCookieOrders = await getFallbackOrders(req.cookies);
@@ -113,6 +121,7 @@ export async function POST(req: NextRequest) {
           : { sent: false, skippedReason: "awaiting_payment_verification" };
 
       revalidatePath("/admin/orders");
+      revalidatePath("/admin/customers");
       revalidatePath("/admin/dashboard");
       revalidatePath("/account/orders");
 
@@ -249,8 +258,15 @@ export async function POST(req: NextRequest) {
       order_items: mappedOrderItems,
     };
 
-    // Keep fallback mirror synced in case admin/dashboard needs instant lookup
+    // Keep fallback mirror synced in case admin/dashboard/customers need instant lookup
     saveFallbackOrder(canonicalOrder);
+    upsertFallbackCustomer({
+      id: userId,
+      email: contact.email,
+      fullName: shippingAddress.name,
+      phone: contact.phone || shippingAddress.phone,
+      joinedAt: placedAt,
+    });
 
     let razorpayOrderId = null;
 

@@ -3,6 +3,10 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { createFastSupabaseFetch } from "@/lib/supabase/fetch";
 import {
+  buildMergedCustomersDirectory,
+  upsertFallbackCustomer,
+} from "@/lib/fallback/customers-store";
+import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_TTL_SECONDS,
   createAdminSessionToken,
@@ -81,6 +85,23 @@ async function tryFallbackCustomerLogin(
       { status: 401 }
     );
   }
+
+  const existingRecord = buildMergedCustomersDirectory({}).find(
+    (c) => c.email.toLowerCase() === matched.email.toLowerCase()
+  );
+  if (existingRecord?.isBlocked) {
+    return NextResponse.json(
+      { error: "This account has been deactivated" },
+      { status: 403 }
+    );
+  }
+
+  upsertFallbackCustomer({
+    id: matched.id,
+    email: matched.email,
+    fullName: matched.fullName,
+    phone: matched.phone,
+  });
 
   const token = await createUserSessionToken({
     id: matched.id,
@@ -431,6 +452,12 @@ export async function POST(request: NextRequest) {
         maxAge: ADMIN_SESSION_TTL_SECONDS,
       });
     } else {
+      upsertFallbackCustomer({
+        id: authData.user.id,
+        email: emailToUse,
+        fullName: authData.user.user_metadata?.full_name || emailToUse.split("@")[0],
+        phone: authData.user.user_metadata?.phone || "",
+      });
       response.cookies.set(ADMIN_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
     }
 

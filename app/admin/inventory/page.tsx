@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { ArrowLeft, Search, AlertTriangle, CheckCircle2, History } from "lucide-react";
+import { ArrowLeft, Search, History, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 interface InventoryItem {
@@ -12,87 +12,74 @@ interface InventoryItem {
   category: string;
   stockQty: number;
   lowStockThreshold: number;
-  lastAdjusted: string;
 }
 
-const INITIAL_INVENTORY: InventoryItem[] = [
-  {
-    id: "inv-1",
-    sku: "BW-603-S3-WNT",
-    name: "603 S3 Floor-standing Speakers",
-    category: "Speakers",
-    stockQty: 7,
-    lowStockThreshold: 5,
-    lastAdjusted: "12 Oct 2024",
-  },
-  {
-    id: "inv-2",
-    sku: "KEF-Q350-BLK",
-    name: "Q350 Bookshelf Speakers",
-    category: "Speakers",
-    stockQty: 14,
-    lowStockThreshold: 5,
-    lastAdjusted: "10 Oct 2024",
-  },
-  {
-    id: "inv-3",
-    sku: "MAR-PM7000N-BLK",
-    name: "PM7000N Integrated Amplifier",
-    category: "Amplifiers",
-    stockQty: 12,
-    lowStockThreshold: 5,
-    lastAdjusted: "08 Oct 2024",
-  },
-  {
-    id: "inv-4",
-    sku: "PROJ-DEB-EVO-WNT",
-    name: "Debut Carbon EVO Turntable",
-    category: "Turntables",
-    stockQty: 8,
-    lowStockThreshold: 5,
-    lastAdjusted: "05 Oct 2024",
-  },
-  {
-    id: "inv-5",
-    sku: "SVS-SB1000-PRO-BLK",
-    name: "SB-1000 Pro Subwoofer",
-    category: "Subwoofers",
-    stockQty: 3,
-    lowStockThreshold: 5,
-    lastAdjusted: "02 Oct 2024",
-  },
-  {
-    id: "inv-6",
-    sku: "MA-SILV500-7G",
-    name: "Silver 500 7G Floor-standing",
-    category: "Speakers",
-    stockQty: 0,
-    lowStockThreshold: 5,
-    lastAdjusted: "28 Sep 2024",
-  },
-];
-
 export default function AdminInventoryPage() {
-  const [inventory, setInventory] = useState<InventoryItem[]>(INITIAL_INVENTORY);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<"all" | "low" | "out">("all");
   const [search, setSearch] = useState("");
-  const [adjustmentLog, setAdjustmentLog] = useState<string[]>([
-    "SVS SB-1000 Pro stock decremented by 1 (Order #10482)",
-    "Debut Carbon EVO restocked +5 by Admin on 05 Oct 2024",
-  ]);
+  const [adjustmentLog, setAdjustmentLog] = useState<string[]>([]);
 
-  const updateStock = (id: string, newQty: number) => {
+  const loadInventory = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/products", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        const products = Array.isArray(json.products) ? json.products : [];
+        setInventory(
+          products.map((p: any) => ({
+            id: p.id,
+            sku: p.sku || `SKU-${String(p.id).slice(0, 8)}`,
+            name: p.name,
+            category: p.category_name || p.category_slug || "Audio",
+            stockQty: Number(p.stock_qty ?? 0),
+            lowStockThreshold: Number(p.low_stock_threshold ?? 5),
+          }))
+        );
+      }
+    } catch {
+      // Keep current list on transient error
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadInventory();
+  }, [loadInventory]);
+
+  const updateStock = async (item: InventoryItem, newQty: number) => {
     if (newQty < 0) return;
+
     setInventory((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, stockQty: newQty } : item))
+      prev.map((i) => (i.id === item.id ? { ...i, stockQty: newQty } : i))
     );
-    const item = inventory.find((i) => i.id === id);
-    if (item) {
+
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: item.id,
+          stock_qty: newQty,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to save stock update");
+      }
+
       setAdjustmentLog((prev) => [
-        `Adjusted ${item.name} stock to ${newQty} by Admin (${new Date().toLocaleTimeString()})`,
+        `Adjusted ${item.name} stock to ${newQty} (${new Date().toLocaleTimeString()})`,
         ...prev,
       ]);
       toast.success(`Updated stock for ${item.name}`);
+    } catch {
+      setInventory((prev) =>
+        prev.map((i) => (i.id === item.id ? { ...i, stockQty: item.stockQty } : i))
+      );
+      toast.error(`Could not save stock update for ${item.name}`);
     }
   };
 
@@ -122,13 +109,24 @@ export default function AdminInventoryPage() {
             <ArrowLeft className="w-5 h-5 stroke-[1.5]" />
           </Link>
           <h1 className="text-xl sm:text-2xl font-medium text-[#111111]">
-            Inventory & Stock
+            Inventory &amp; Stock ({inventory.length})
           </h1>
         </div>
+
+        <button
+          onClick={() => {
+            loadInventory();
+            toast.success("Inventory refreshed");
+          }}
+          className="h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 transition-colors"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Refresh</span>
+        </button>
       </div>
 
       {/* Quick Filters */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => setFilterType("all")}
           className={`px-4 py-1.5 rounded-full text-xs font-medium transition-colors ${
@@ -156,7 +154,6 @@ export default function AdminInventoryPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Inventory Table (8 Cols) */}
         <div className="lg:col-span-8 bg-white rounded-2xl border border-[#E5E7EB] p-6 shadow-subtle space-y-4">
           <div className="relative max-w-sm">
             <Search className="absolute left-3.5 top-3 w-4 h-4 text-[#9CA3AF]" strokeWidth={1.5} />
@@ -181,56 +178,70 @@ export default function AdminInventoryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
-                {filtered.map((item) => {
-                  const isOut = item.stockQty === 0;
-                  const isLow = !isOut && item.stockQty <= item.lowStockThreshold;
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-[#6B7280]">
+                      Loading inventory...
+                    </td>
+                  </tr>
+                ) : filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-[#6B7280]">
+                      No products match your filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((item) => {
+                    const isOut = item.stockQty === 0;
+                    const isLow = !isOut && item.stockQty <= item.lowStockThreshold;
 
-                  return (
-                    <tr key={item.id} className="hover:bg-[#F9FAFB] transition-colors">
-                      <td className="py-3 font-mono text-[11px] text-[#6B7280]">{item.sku}</td>
-                      <td className="py-3 font-medium text-[#111111] max-w-[200px] truncate">
-                        {item.name}
-                      </td>
-                      <td className="py-3 font-semibold text-[#111111]">{item.stockQty}</td>
-                      <td className="py-3">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                            isOut
-                              ? "bg-[#FEE2E2] text-[#B91C1C]"
-                              : isLow
-                              ? "bg-[#FEF3C7] text-[#92400E]"
-                              : "bg-[#DCFCE7] text-[#15803D]"
-                          }`}
-                        >
-                          {isOut ? "Out of Stock" : isLow ? "Low Stock" : "Healthy"}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            onClick={() => updateStock(item.id, item.stockQty - 1)}
-                            className="w-6 h-6 rounded-md bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111111] font-bold"
+                    return (
+                      <tr key={item.id} className="hover:bg-[#F9FAFB] transition-colors">
+                        <td className="py-3 font-mono text-[11px] text-[#6B7280]">{item.sku}</td>
+                        <td className="py-3 font-medium text-[#111111] max-w-[220px] truncate">
+                          {item.name}
+                        </td>
+                        <td className="py-3 font-semibold text-[#111111]">{item.stockQty}</td>
+                        <td className="py-3">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                              isOut
+                                ? "bg-[#FEE2E2] text-[#B91C1C]"
+                                : isLow
+                                ? "bg-[#FEF3C7] text-[#92400E]"
+                                : "bg-[#DCFCE7] text-[#15803D]"
+                            }`}
                           >
-                            -
-                          </button>
-                          <span className="w-8 text-center font-medium">{item.stockQty}</span>
-                          <button
-                            onClick={() => updateStock(item.id, item.stockQty + 1)}
-                            className="w-6 h-6 rounded-md bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111111] font-bold"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                            {isOut ? "Out of Stock" : isLow ? "Low Stock" : "Healthy"}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              onClick={() => updateStock(item, item.stockQty - 1)}
+                              className="w-6 h-6 rounded-md bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111111] font-bold"
+                            >
+                              -
+                            </button>
+                            <span className="w-8 text-center font-medium">{item.stockQty}</span>
+                            <button
+                              onClick={() => updateStock(item, item.stockQty + 1)}
+                              className="w-6 h-6 rounded-md bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111111] font-bold"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         </div>
 
-        {/* Stock Adjustment Log (4 Cols) */}
+        {/* Stock Adjustment Log */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-subtle space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#111111]">
             <History className="w-4 h-4 text-[#6B7280]" />
@@ -238,11 +249,17 @@ export default function AdminInventoryPage() {
           </div>
 
           <div className="space-y-2.5 max-h-80 overflow-y-auto text-xs text-[#4B5563]">
-            {adjustmentLog.map((log, idx) => (
-              <div key={idx} className="p-2.5 bg-[#F3F4F6] rounded-xl text-[11px] leading-relaxed">
-                {log}
+            {adjustmentLog.length === 0 ? (
+              <div className="p-3 bg-[#F3F4F6] rounded-xl text-[11px] text-[#6B7280]">
+                Adjust stock quantities using + / - to log updates here.
               </div>
-            ))}
+            ) : (
+              adjustmentLog.map((log, idx) => (
+                <div key={idx} className="p-2.5 bg-[#F3F4F6] rounded-xl text-[11px] leading-relaxed">
+                  {log}
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

@@ -14,6 +14,7 @@ import {
   signDataToken,
   USER_SESSION_COOKIE,
 } from "@/lib/auth/admin-session";
+import { upsertFallbackCustomer } from "@/lib/fallback/customers-store";
 
 async function createFallbackSignupResponse(
   request: NextRequest,
@@ -36,6 +37,13 @@ async function createFallbackSignupResponse(
   const salt = createSalt();
   const passwordHash = await hashFallbackPassword(params.password, salt);
   const userId = `local-user-${crypto.randomUUID()}`;
+
+  upsertFallbackCustomer({
+    id: userId,
+    email: params.email,
+    fullName: params.fullName,
+    phone: params.phone,
+  });
 
   const updatedAccounts = [
     {
@@ -185,7 +193,14 @@ export async function POST(request: NextRequest) {
 
     const userId = newUserData.user.id;
 
-    // 3. Upsert user profile into profiles table
+    // 3. Upsert user profile into profiles table & fallback directory
+    upsertFallbackCustomer({
+      id: userId,
+      email: normalizedEmail,
+      fullName,
+      phone: phoneValue,
+    });
+
     await adminSupabase.from("profiles").upsert(
       {
         id: userId,

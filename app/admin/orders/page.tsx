@@ -133,6 +133,10 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const initialQ = params.get("q");
+    if (initialQ) setSearchQuery(initialQ);
+
     fetchOrders();
 
     const handleFocus = () => {

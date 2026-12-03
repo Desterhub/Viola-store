@@ -200,10 +200,13 @@ export function CatalogView({
           </Link>
           {subcategories.map((sub) => {
             const isActive = currentSub === sub.slug;
+            const subHref = categorySlug
+              ? `/shop/${categorySlug}?sub=${sub.slug}`
+              : `/shop?sub=${sub.slug}`;
             return (
               <Link
                 key={sub.slug}
-                href={`/shop/${categorySlug}?sub=${sub.slug}`}
+                href={subHref}
                 className={`px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                   isActive
                     ? "bg-[#111111] text-white"

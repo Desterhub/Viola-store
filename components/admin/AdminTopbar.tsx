@@ -84,8 +84,8 @@ export function AdminTopbar() {
   }, [supabase]);
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    await supabase.auth.signOut().catch(() => {});
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => { });
+    await supabase.auth.signOut().catch(() => { });
     toast.success("Logged out successfully");
     window.location.assign("/login");
   };

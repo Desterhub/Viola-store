@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import MyOrdersPage from "./orders/page";
 
 export default function AccountIndexPage() {
-  redirect("/account/orders");
+  return <MyOrdersPage />;
 }

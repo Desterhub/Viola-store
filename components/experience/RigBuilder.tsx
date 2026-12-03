@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { soundLab } from "./SoundLabAudioEngine";
 
@@ -41,7 +40,6 @@ export function RigBuilder() {
   const paramSlug = searchParams.get("slug");
 
   const addItem = useCart((state) => state.addItem);
-  const supabase = createClient();
 
   const [loading, setLoading] = useState(true);
   const [allProducts, setAllProducts] = useState<ProductItem[]>([]);
@@ -59,23 +57,20 @@ export function RigBuilder() {
     async function loadProducts() {
       try {
         setLoading(true);
-        const { data, error } = await supabase
-          .from("products")
-          .select("id, name, slug, price_mrp, price_discounted, main_image_url, specs, category:categories(slug), brand:brands(name)")
-          .eq("status", "published");
+        const res = await fetch("/api/catalog", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
 
-        if (error) throw error;
-
-        const mapped: ProductItem[] = (data || []).map((p: any) => ({
+        const mapped: ProductItem[] = (json.products || []).map((p: any) => ({
           id: p.id,
           name: p.name,
           slug: p.slug,
           price_mrp: p.price_mrp,
           price_discounted: p.price_discounted,
           main_image_url: p.main_image_url,
-          brand_name: p.brand?.name || "Premium Audio",
-          category_slug: p.category?.slug || "speakers",
-          specs: p.specs || [],
+          brand_name: p.brand_name || "Premium Audio",
+          category_slug: p.category_slug || "speakers",
+          specs: Array.isArray(p.specs) ? p.specs : [],
         }));
 
         setAllProducts(mapped);
@@ -85,7 +80,7 @@ export function RigBuilder() {
           (p) => p.id === paramProductId || p.slug === paramSlug
         );
 
-        // Pre-select great defaults from real DB
+        // Pre-select great defaults from catalog
         const defaultAmp = mapped.find((p) => p.category_slug === "amplifiers");
         const defaultSource = mapped.find((p) => p.category_slug === "turntables");
         const defaultSpeaker = mapped.find((p) => p.category_slug === "speakers");
@@ -114,14 +109,14 @@ export function RigBuilder() {
           toast.success(`Loaded "${requestedProduct.name}" into your custom audio rig.`);
         }
       } catch (err) {
-        console.error("Failed to load products for RigBuilder:", err);
+        console.warn("Failed to load products for RigBuilder:", err);
       } finally {
         setLoading(false);
       }
     }
 
     loadProducts();
-  }, [supabase, paramProductId, paramSlug]);
+  }, [paramProductId, paramSlug]);
 
   // Filter products by slot
   const amps = allProducts.filter((p) => p.category_slug === "amplifiers");

@@ -88,12 +88,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/shipping" className="hover:text-[#111111] transition-colors">
+                <Link href="/shipping-delivery" className="hover:text-[#111111] transition-colors">
                   Shipping & Delivery
                 </Link>
               </li>
               <li>
-                <Link href="/returns" className="hover:text-[#111111] transition-colors">
+                <Link href="/returns-refunds" className="hover:text-[#111111] transition-colors">
                   Returns & Refunds
                 </Link>
               </li>

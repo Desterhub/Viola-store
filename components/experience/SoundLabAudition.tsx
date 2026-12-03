@@ -22,7 +22,6 @@ import { soundLab } from "./SoundLabAudioEngine";
 import { AnalogVUMeter } from "./AnalogVUMeter";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 interface RealGearItem {
@@ -94,7 +93,6 @@ export function SoundLabAudition() {
   const searchParams = useSearchParams();
   const paramSpeaker = searchParams.get("speaker");
   const addItem = useCart((state) => state.addItem);
-  const supabase = createClient();
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<TrackItem>(AUDIOPHILE_TRACKS[0]);
@@ -120,31 +118,27 @@ export function SoundLabAudition() {
   useEffect(() => {
     async function loadDbGear() {
       try {
-        const { data, error } = await supabase
-          .from("products")
-          .select("id, name, slug, price_mrp, price_discounted, main_image_url, category:categories!inner(slug), brand:brands(name)")
-          .eq("status", "published");
-
-        if (error) throw error;
-
-        const mapped: RealGearItem[] = (data || []).map((p: any) => ({
+        const res = await fetch("/api/catalog", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
+        const mapped: RealGearItem[] = (json.products || []).map((p: any) => ({
           id: p.id,
           name: p.name,
           slug: p.slug,
           price_mrp: p.price_mrp,
           price_discounted: p.price_discounted,
           main_image_url: p.main_image_url,
-          brand_name: p.brand?.name || "Audiophile",
-          category_slug: p.category?.slug || "speakers",
+          brand_name: p.brand_name || "Audiophile",
+          category_slug: p.category_slug || "speakers",
         }));
 
         setDbGear(mapped);
       } catch (err) {
-        console.error("Failed to load gear for SoundLab:", err);
+        console.warn("SoundLab falling back to built-in gear:", err);
       }
     }
     loadDbGear();
-  }, [supabase]);
+  }, []);
 
   // Derive active gear
   const activeAmp = dbGear.find((g) => g.category_slug === "amplifiers") || {

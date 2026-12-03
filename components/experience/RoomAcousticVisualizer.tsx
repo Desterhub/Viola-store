@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { soundLab } from "./SoundLabAudioEngine";
 
@@ -74,7 +73,6 @@ export function RoomAcousticVisualizer() {
   const searchParams = useSearchParams();
   const paramSpeakerId = searchParams.get("speakerId") || searchParams.get("productId");
   const addItem = useCart((state) => state.addItem);
-  const supabase = createClient();
 
   const [selectedRoomId, setSelectedRoomId] = useState("living-room");
   const [speakerDistance, setSpeakerDistance] = useState(2.4); // meters apart
@@ -87,24 +85,22 @@ export function RoomAcousticVisualizer() {
   useEffect(() => {
     async function loadSpeakers() {
       try {
-        const { data, error } = await supabase
-          .from("products")
-          .select("id, name, slug, price_mrp, price_discounted, main_image_url, category:categories!inner(slug), brand:brands(name)")
-          .in("category.slug", ["speakers", "subwoofers"])
-          .eq("status", "published");
+        const res = await fetch("/api/catalog", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
 
-        if (error) throw error;
-
-        const mapped: RealSpeaker[] = (data || []).map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          slug: p.slug,
-          price_mrp: p.price_mrp,
-          price_discounted: p.price_discounted,
-          main_image_url: p.main_image_url,
-          brand_name: p.brand?.name || "Premium Audio",
-          category_slug: p.category?.slug || "speakers",
-        }));
+        const mapped: RealSpeaker[] = (json.products || [])
+          .filter((p: any) => p.category_slug === "speakers" || p.category_slug === "subwoofers")
+          .map((p: any) => ({
+            id: p.id,
+            name: p.name,
+            slug: p.slug,
+            price_mrp: p.price_mrp,
+            price_discounted: p.price_discounted,
+            main_image_url: p.main_image_url,
+            brand_name: p.brand_name || "Premium Audio",
+            category_slug: p.category_slug || "speakers",
+          }));
 
         setDbSpeakers(mapped);
 
@@ -116,12 +112,12 @@ export function RoomAcousticVisualizer() {
           }
         }
       } catch (err) {
-        console.error("Failed to load speakers for Room Visualizer:", err);
+        console.warn("Failed to load speakers for Room Visualizer:", err);
       }
     }
 
     loadSpeakers();
-  }, [supabase, paramSpeakerId]);
+  }, [paramSpeakerId]);
 
   const room = ROOM_PRESETS.find((r) => r.id === selectedRoomId) || ROOM_PRESETS[0];
 

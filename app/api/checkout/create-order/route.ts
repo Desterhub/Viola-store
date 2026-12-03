@@ -65,9 +65,13 @@ export async function POST(req: NextRequest) {
       !razorpayKeySecret ||
       razorpayKeySecret.includes("placeholder");
 
-    const initialStatus = paymentMethod === "cod" || isTestMode ? "new" : "pending_payment";
-    const initialPaymentStatus =
-      paymentMethod === "cod" ? "pending" : isTestMode ? "paid" : "pending";
+    const isDirectOfflineOrder = paymentMethod === "cod" || paymentMethod === "whatsapp";
+    const initialStatus = isDirectOfflineOrder || isTestMode ? "new" : "pending_payment";
+    const initialPaymentStatus = isDirectOfflineOrder
+      ? "pending"
+      : isTestMode
+      ? "paid"
+      : "pending";
     const placedAt = new Date().toISOString();
 
     const mappedOrderItems = items.map((item: any, idx: number) => ({
@@ -299,7 +303,7 @@ export async function POST(req: NextRequest) {
 
     let razorpayOrderId = null;
 
-    if (!isTestMode && paymentMethod !== "cod") {
+    if (!isTestMode && !isDirectOfflineOrder) {
       try {
         const auth = Buffer.from(`${razorpayKeyId}:${razorpayKeySecret}`).toString("base64");
         const rzpRes = await fetch("https://api.razorpay.com/v1/orders", {

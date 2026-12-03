@@ -16,7 +16,6 @@ import {
   Layers,
   Heart,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { formatINR } from "@/lib/utils/currency";
 import { useCart } from "@/hooks/useCart";
 import { soundLab } from "./SoundLabAudioEngine";
@@ -241,7 +240,6 @@ export function SoundDNAQuiz({ onCompleteAction }: { onCompleteAction?: (preset:
   const [recommendedGear, setRecommendedGear] = useState<RealProduct[]>([]);
   const [loadingGear, setLoadingGear] = useState(false);
   const addItem = useCart((state) => state.addItem);
-  const supabase = createClient();
 
   const handleSelectOption = (questionId: string, optionId: string, bias: string) => {
     soundLab.triggerHaptic(14);
@@ -276,21 +274,18 @@ export function SoundDNAQuiz({ onCompleteAction }: { onCompleteAction?: (preset:
   const loadGearForPersona = async (categorySlug: string) => {
     setLoadingGear(true);
     try {
-      const { data, error } = await supabase
-        .from("products")
-        .select("id, name, slug, price_mrp, price_discounted, main_image_url, category:categories!inner(slug), brand:brands(name)")
-        .eq("status", "published");
-
-      if (!error && data) {
-        const mapped: RealProduct[] = data.map((p: any) => ({
+      const res = await fetch("/api/catalog", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        const mapped: RealProduct[] = (json.products || []).map((p: any) => ({
           id: p.id,
           name: p.name,
           slug: p.slug,
           price_mrp: p.price_mrp,
           price_discounted: p.price_discounted,
           main_image_url: p.main_image_url,
-          brand_name: p.brand?.name || "Audiophile",
-          category_slug: p.category?.slug || "speakers",
+          brand_name: p.brand_name || "Audiophile",
+          category_slug: p.category_slug || "speakers",
         }));
 
         // Filter gear related to persona category

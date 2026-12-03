@@ -8,7 +8,6 @@ import { Disc, Play, Pause, RotateCw, Volume2, ArrowRight, ShoppingBag, Sparkles
 import { soundLab } from "./SoundLabAudioEngine";
 import { useCart } from "@/hooks/useCart";
 import { formatINR } from "@/lib/utils/currency";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 interface VinylRecord {
@@ -65,7 +64,6 @@ export function InteractiveTurntable() {
   const [selectedRecordIndex, setSelectedRecordIndex] = useState(0);
   const [tonearmAngle, setTonearmAngle] = useState(0); // 0 = parked, 28 = playing groove
   const addItem = useCart((state) => state.addItem);
-  const supabase = createClient();
 
   const [turntables, setTurntables] = useState<TurntableProduct[]>([]);
   const [selectedTurntableIndex, setSelectedTurntableIndex] = useState(0);
@@ -75,23 +73,19 @@ export function InteractiveTurntable() {
     async function loadTurntables() {
       try {
         setLoading(true);
-        const { data, error } = await supabase
-          .from("products")
-          .select("id, name, slug, price_mrp, price_discounted, main_image_url, specs, category:categories!inner(slug), brand:brands(name)")
-          .eq("category.slug", "turntables")
-          .eq("status", "published");
+        const res = await fetch("/api/catalog?category=turntables", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
 
-        if (error) throw error;
-
-        const mapped: TurntableProduct[] = (data || []).map((p: any) => ({
+        const mapped: TurntableProduct[] = (json.products || []).map((p: any) => ({
           id: p.id,
           name: p.name,
           slug: p.slug,
           price_mrp: p.price_mrp,
           price_discounted: p.price_discounted,
           main_image_url: p.main_image_url,
-          brand_name: p.brand?.name || "Pro-Ject Audio",
-          specs: p.specs || [],
+          brand_name: p.brand_name || "Pro-Ject Audio",
+          specs: Array.isArray(p.specs) ? p.specs : [],
         }));
 
         setTurntables(mapped);
@@ -106,14 +100,14 @@ export function InteractiveTurntable() {
           }
         }
       } catch (err) {
-        console.error("Failed to load real turntables from DB:", err);
+        console.warn("Failed to load turntables from catalog:", err);
       } finally {
         setLoading(false);
       }
     }
 
     loadTurntables();
-  }, [supabase, paramProductId, paramSlug]);
+  }, [paramProductId, paramSlug]);
 
   const activeTurntable = turntables[selectedTurntableIndex] || {
     id: "bcbce6ec-6eea-4a2d-9e55-a7b587b481a5",

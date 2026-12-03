@@ -4,12 +4,18 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, ShieldCheck, Truck, Check, CreditCard, MapPin, Plus, Trash2, Edit2, ArrowRight } from "lucide-react";
+import { Lock, ShieldCheck, Truck, Check, CreditCard, MapPin, Plus, Trash2, Edit2, ArrowRight, MessageCircle } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { useAdminStore } from "@/hooks/useAdminStore";
 import { formatINR } from "@/lib/utils/currency";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+
+const RAZORPAY_PUBLIC_KEY = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
+const isRazorpayConfigured = Boolean(
+  RAZORPAY_PUBLIC_KEY && !RAZORPAY_PUBLIC_KEY.toLowerCase().includes("placeholder")
+);
+const WHATSAPP_ORDER_NUMBER = "918424034536";
 
 interface SavedAddress {
   id: string;
@@ -46,7 +52,9 @@ export default function CheckoutPage() {
   const [city, setCity] = useState("Mumbai");
   const [state, setState] = useState("Maharashtra");
   const [pincode, setPincode] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "cod">("razorpay");
+  const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "cod" | "whatsapp">(
+    isRazorpayConfigured ? "razorpay" : "whatsapp"
+  );
 
   const applyAddressToForm = (addr: SavedAddress) => {
     setSelectedAddressId(addr.id);
@@ -246,6 +254,35 @@ export default function CheckoutPage() {
 
       if (data.order) {
         useAdminStore.getState().recordPlacedOrder(data.order);
+      }
+
+      // WhatsApp concierge order: record order cleanly, send details on WhatsApp, redirect to confirmation
+      if (paymentMethod === "whatsapp") {
+        const orderRef = data.orderNumber || data.orderId;
+        const linesSummary = items
+          .map(
+            (i) =>
+              `- ${i.name}${i.variant ? ` (${i.variant})` : ""} x ${i.qty} = ${formatINR(i.price * i.qty)}`
+          )
+          .join("\n");
+        const waMessage = [
+          `Hello VIOLA Audio, I would like to confirm my order #${orderRef}:`,
+          "",
+          linesSummary,
+          "",
+          `Total: ${formatINR(total)}`,
+          `Name: ${fullName}`,
+          `Phone: ${phone}`,
+          `Email: ${email}`,
+          `Address: ${line1}${line2 ? `, ${line2}` : ""}, ${city}, ${state} - ${pincode}`,
+        ].join("\n");
+
+        const waUrl = `https://wa.me/${WHATSAPP_ORDER_NUMBER}?text=${encodeURIComponent(waMessage)}`;
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+        clearCart();
+        toast.success("Order placed! Opening WhatsApp to confirm with VIOLA Audio.");
+        router.push(`/order-confirmation/${orderRef}`);
+        return;
       }
 
       // If COD or Razorpay test fallback
@@ -558,31 +595,63 @@ export default function CheckoutPage() {
             </h2>
 
             <div className="space-y-3">
+              {isRazorpayConfigured && (
+                <label
+                  onClick={() => setPaymentMethod("razorpay")}
+                  className={`flex items-center justify-between p-4 bg-white rounded-xl border cursor-pointer transition-all ${
+                    paymentMethod === "razorpay"
+                      ? "border-[#111111] ring-1 ring-[#111111]"
+                      : "border-[#E5E7EB]"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <CreditCard className="w-5 h-5 text-[#111111]" />
+                    <div>
+                      <p className="text-xs font-semibold text-[#111111]">
+                        Online Payment (Razorpay)
+                      </p>
+                      <p className="text-[11px] text-[#6B7280]">
+                        UPI, Credit/Debit Cards, NetBanking, Wallets
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      paymentMethod === "razorpay" ? "border-[#111111] bg-[#111111]" : "border-[#D1D5DB]"
+                    }`}
+                  >
+                    {paymentMethod === "razorpay" && (
+                      <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                    )}
+                  </div>
+                </label>
+              )}
+
               <label
-                onClick={() => setPaymentMethod("razorpay")}
+                onClick={() => setPaymentMethod("whatsapp")}
                 className={`flex items-center justify-between p-4 bg-white rounded-xl border cursor-pointer transition-all ${
-                  paymentMethod === "razorpay"
+                  paymentMethod === "whatsapp"
                     ? "border-[#111111] ring-1 ring-[#111111]"
                     : "border-[#E5E7EB]"
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <CreditCard className="w-5 h-5 text-[#111111]" />
+                  <MessageCircle className="w-5 h-5 text-[#111111]" />
                   <div>
                     <p className="text-xs font-semibold text-[#111111]">
-                      Online Payment (Razorpay)
+                      Order via WhatsApp
                     </p>
                     <p className="text-[11px] text-[#6B7280]">
-                      UPI, Credit/Debit Cards, NetBanking, Wallets
+                      Confirm your order &amp; arrange payment directly on WhatsApp (+91 84240 34536)
                     </p>
                   </div>
                 </div>
                 <div
                   className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                    paymentMethod === "razorpay" ? "border-[#111111] bg-[#111111]" : "border-[#D1D5DB]"
+                    paymentMethod === "whatsapp" ? "border-[#111111] bg-[#111111]" : "border-[#D1D5DB]"
                   }`}
                 >
-                  {paymentMethod === "razorpay" && (
+                  {paymentMethod === "whatsapp" && (
                     <div className="w-1.5 h-1.5 rounded-full bg-white" />
                   )}
                 </div>
@@ -626,10 +695,16 @@ export default function CheckoutPage() {
             disabled={loading}
             className="w-full h-12 bg-[#111111] text-white hover:bg-[#222222] rounded-full text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer"
           >
-            <Lock className="w-3.5 h-3.5" />
+            {paymentMethod === "whatsapp" ? (
+              <MessageCircle className="w-4 h-4" />
+            ) : (
+              <Lock className="w-3.5 h-3.5" />
+            )}
             <span>
               {loading
                 ? "Processing..."
+                : paymentMethod === "whatsapp"
+                ? `Place Order via WhatsApp • ${formatINR(total)}`
                 : `Place Order • ${formatINR(total)}`}
             </span>
           </button>

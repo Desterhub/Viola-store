@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseCircuitOpen, withTimeout } from "@/lib/supabase/fetch";
 import {
   ADMIN_SESSION_TTL_SECONDS,
   FALLBACK_ORDERS_COOKIE,
@@ -110,9 +111,30 @@ export async function POST(req: NextRequest) {
         joinedAt: placedAt,
       });
 
-      // Also sync in browser cookie across serverless restarts
+      // Also sync compact order snapshot in browser cookie across serverless restarts (<3KB)
+      const compactCookieOrder = {
+        id: newOrder.id,
+        user_id: newOrder.user_id,
+        email: newOrder.email,
+        phone: newOrder.phone,
+        status: newOrder.status,
+        subtotal: newOrder.subtotal,
+        total: newOrder.total,
+        payment_method: newOrder.payment_method,
+        payment_status: newOrder.payment_status,
+        shipping_address: newOrder.shipping_address,
+        order_number: newOrder.order_number,
+        placed_at: newOrder.placed_at,
+        order_items: (newOrder.order_items || []).slice(0, 5).map((it) => ({
+          id: it.id,
+          name_snapshot: it.name_snapshot,
+          sku_snapshot: it.sku_snapshot,
+          unit_price: it.unit_price,
+          qty: it.qty,
+        })),
+      };
       const existingCookieOrders = await getFallbackOrders(req.cookies);
-      const updatedCookieOrders = [newOrder, ...existingCookieOrders].slice(0, 4);
+      const updatedCookieOrders = [compactCookieOrder, ...existingCookieOrders].slice(0, 3);
       const ordersToken = await signDataToken(updatedCookieOrders);
 
       const emailResult =
@@ -130,6 +152,7 @@ export async function POST(req: NextRequest) {
         orderId: fallbackOrderId,
         orderNumber,
         total,
+        order: newOrder,
         razorpayOrderId: null,
         razorpayKeyId: razorpayKeyId || "rzp_test_placeholder",
         fallbackOrder: true,
@@ -149,7 +172,7 @@ export async function POST(req: NextRequest) {
     };
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-    if (!supabaseUrl || supabaseUrl.includes("placeholder")) {
+    if (!supabaseUrl || supabaseUrl.includes("placeholder") || isSupabaseCircuitOpen()) {
       return await persistToSharedFallbackStore();
     }
 
@@ -181,26 +204,32 @@ export async function POST(req: NextRequest) {
 
     let dbOrderId: string = `ord-${Date.now()}`;
 
-    const { data: orderData, error: orderError } = await adminClient
-      .from("orders")
-      .insert({
-        user_id: userId,
-        email: contact.email,
-        phone: contact.phone || shippingAddress.phone || "—",
-        status: initialStatus,
-        subtotal,
-        shipping_fee: shippingFee,
-        discount: 0,
-        tax,
-        total,
-        payment_method: paymentMethod || "razorpay",
-        payment_status: initialPaymentStatus,
-        shipping_address: shippingAddress,
-        order_number: orderNumber,
-        placed_at: placedAt,
-      })
-      .select("id, order_number")
-      .single();
+    const { data: orderData, error: orderError } = await withTimeout(
+      Promise.resolve(
+        adminClient
+          .from("orders")
+          .insert({
+            user_id: userId,
+            email: contact.email,
+            phone: contact.phone || shippingAddress.phone || "—",
+            status: initialStatus,
+            subtotal,
+            shipping_fee: shippingFee,
+            discount: 0,
+            tax,
+            total,
+            payment_method: paymentMethod || "razorpay",
+            payment_status: initialPaymentStatus,
+            shipping_address: shippingAddress,
+            order_number: orderNumber,
+            placed_at: placedAt,
+          })
+          .select("id, order_number")
+          .single()
+      ),
+      800,
+      "Checkout DB insert timeout"
+    ).catch((err) => ({ data: null, error: err }));
 
     if (orderError) {
       if (isSupabaseReachabilityError(orderError)) {
@@ -309,6 +338,7 @@ export async function POST(req: NextRequest) {
       orderId: dbOrderId,
       orderNumber: orderData?.order_number || orderNumber,
       total,
+      order: canonicalOrder,
       razorpayOrderId,
       razorpayKeyId: razorpayKeyId || "rzp_test_placeholder",
       emailSent: emailResult.sent,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseCircuitOpen, withTimeout } from "@/lib/supabase/fetch";
 import { getFallbackAccounts, getFallbackOrders } from "@/lib/auth/admin-session";
 import {
   getFallbackOrdersList,
@@ -26,28 +27,23 @@ export async function GET(req: NextRequest) {
     let dbOrders: FallbackOrderRecord[] = [];
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-    if (supabaseUrl && !supabaseUrl.includes("placeholder")) {
+    if (supabaseUrl && !supabaseUrl.includes("placeholder") && !isSupabaseCircuitOpen()) {
       try {
         const adminClient = createAdminClient();
-        const queryPromise = Promise.all([
-          adminClient
-            .from("profiles")
-            .select("id, full_name, phone, role, is_blocked, created_at"),
-          adminClient
-            .from("orders")
-            .select("id, user_id, email, phone, status, total, order_number, placed_at, shipping_address")
-            .order("placed_at", { ascending: false }),
-          adminClient.auth.admin.listUsers({ page: 1, perPage: 200 }),
-        ]);
-
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Admin customers fetch timeout")), 900)
+        const [profilesRes, ordersRes, usersRes] = await withTimeout(
+          Promise.all([
+            adminClient
+              .from("profiles")
+              .select("id, full_name, phone, role, is_blocked, created_at"),
+            adminClient
+              .from("orders")
+              .select("id, user_id, email, phone, status, total, order_number, placed_at, shipping_address")
+              .order("placed_at", { ascending: false }),
+            adminClient.auth.admin.listUsers({ page: 1, perPage: 200 }),
+          ]),
+          800,
+          "Admin customers fetch timeout"
         );
-
-        const [profilesRes, ordersRes, usersRes] = await Promise.race([
-          queryPromise,
-          timeoutPromise,
-        ]);
 
         const emailById = new Map<string, string>();
         for (const u of usersRes?.data?.users || []) {

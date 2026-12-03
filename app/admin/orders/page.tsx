@@ -21,7 +21,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
-import { createClient } from "@/lib/supabase/client";
+import { useAdminStore } from "@/hooks/useAdminStore";
 import { InvoicePreviewModal } from "@/components/invoice/InvoicePreviewModal";
 import { toast } from "sonner";
 
@@ -46,8 +46,11 @@ interface AdminOrder {
 }
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [loading, setLoading] = useState(true);
+  const storeOrders = useAdminStore((s) => s.orders);
+  const hasHydratedOrders = useAdminStore((s) => s.hasHydratedOrders);
+  const syncFromServer = useAdminStore((s) => s.syncFromServer);
+  const patchOrderLocal = useAdminStore((s) => s.patchOrderLocal);
+
   const [activeTab, setActiveTab] = useState<"All" | "New" | "Processing" | "Shipped" | "Delivered">("All");
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [previewInvoiceOrder, setPreviewInvoiceOrder] = useState<any | null>(null);
@@ -57,79 +60,52 @@ export default function AdminOrdersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [updating, setUpdating] = useState(false);
 
-  const supabase = createClient();
+  const orders: AdminOrder[] = React.useMemo(() => {
+    return storeOrders.map((o) => {
+      let st: AdminOrder["status"] = "New";
+      const rawSt = (o.status || "").toLowerCase();
+      if (rawSt === "delivered") st = "Delivered";
+      else if (rawSt === "shipped" || rawSt === "out_for_delivery") st = "Shipped";
+      else if (rawSt === "processing" || rawSt === "packed") st = "Processing";
+      else if (rawSt === "cancelled") st = "Cancelled";
 
-  const fetchOrders = async () => {
-    try {
-      let data: any[] | null = null;
+      const addr = o.shipping_address as any;
+      const addrLine = addr
+        ? [addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")
+        : "No address provided";
 
-      // 1. Fetch through API endpoint (uses service-role client, bypasses client RLS)
-      try {
-        const res = await fetch("/api/admin/orders", { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          data = json.orders;
-        }
-      } catch {
-        // Fallback
-      }
+      return {
+        id: o.id,
+        orderNumber: `#${o.order_number}`,
+        customerName: addr?.name || o.email?.split("@")[0] || "Customer",
+        customerEmail: o.email || "N/A",
+        customerPhone: addr?.phone || o.phone || "—",
+        amount: Number(o.total || 0),
+        date: o.placed_at
+          ? new Date(o.placed_at).toLocaleDateString("en-IN", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })
+          : "Today",
+        status: st,
+        rawStatus: o.status || "new",
+        paymentMethod: o.payment_method || "Razorpay",
+        paymentStatus: o.payment_status || "PAID",
+        shippingAddress: addrLine,
+        rawAddress: addr || {},
+        items: o.order_items || [],
+        trackingNumber: o.tracking_number || undefined,
+        courier: o.courier || undefined,
+        rawOrder: o,
+      };
+    });
+  }, [storeOrders]);
 
-      // 2. Direct client query fallback
-      if (!data) {
-        const fallback = await supabase
-          .from("orders")
-          .select("*, order_items(*)")
-          .order("placed_at", { ascending: false });
-        data = fallback.data;
-      }
+  const loading = !hasHydratedOrders && orders.length === 0;
 
-      if (data) {
-        const formatted: AdminOrder[] = data.map((o) => {
-          let st: AdminOrder["status"] = "New";
-          const rawSt = (o.status || "").toLowerCase();
-          if (rawSt === "delivered") st = "Delivered";
-          else if (rawSt === "shipped" || rawSt === "out_for_delivery") st = "Shipped";
-          else if (rawSt === "processing" || rawSt === "packed") st = "Processing";
-          else if (rawSt === "cancelled") st = "Cancelled";
-
-          const addr = o.shipping_address as any;
-          const addrLine = addr
-            ? [addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")
-            : "No address provided";
-
-          return {
-            id: o.id,
-            orderNumber: `#${o.order_number}`,
-            customerName: addr?.name || o.email?.split("@")[0] || "Customer",
-            customerEmail: o.email || "N/A",
-            customerPhone: addr?.phone || o.phone || "—",
-            amount: Number(o.total || 0),
-            date: o.placed_at
-              ? new Date(o.placed_at).toLocaleDateString("en-IN", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                })
-              : "Today",
-            status: st,
-            rawStatus: o.status || "new",
-            paymentMethod: o.payment_method || "Razorpay",
-            paymentStatus: o.payment_status || "PAID",
-            shippingAddress: addrLine,
-            rawAddress: addr || {},
-            items: o.order_items || [],
-            trackingNumber: o.tracking_number,
-            courier: o.courier,
-            rawOrder: o,
-          };
-        });
-        setOrders(formatted);
-      }
-    } catch {
-      // Ignore
-    } finally {
-      setLoading(false);
-    }
+  const fetchOrders = async (force = false) => {
+    await syncFromServer(force);
   };
 
   useEffect(() => {
@@ -140,13 +116,13 @@ export default function AdminOrdersPage() {
     fetchOrders();
 
     const handleFocus = () => {
-      fetchOrders();
+      fetchOrders(true);
     };
     window.addEventListener("focus", handleFocus);
 
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
-        fetchOrders();
+        fetchOrders(true);
       }
     }, 10000);
 
@@ -217,19 +193,11 @@ export default function AdminOrdersPage() {
         throw new Error(json.error || "Failed to update order");
       }
 
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.id === selectedOrder.id
-            ? {
-                ...o,
-                status: newStatus,
-                rawStatus: newStatus.toLowerCase(),
-                trackingNumber: trackingNumber.trim() || undefined,
-                courier: courier.trim() || undefined,
-              }
-            : o
-        )
-      );
+      patchOrderLocal(selectedOrder.id, {
+        status: newStatus.toLowerCase(),
+        tracking_number: trackingNumber.trim() || undefined,
+        courier: courier.trim() || undefined,
+      });
 
       toast.success(`Order ${selectedOrder.orderNumber} updated to ${newStatus}`);
       setSelectedOrder(null);
@@ -254,7 +222,7 @@ export default function AdminOrdersPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              fetchOrders();
+              fetchOrders(true);
               toast.success("Orders refreshed");
             }}
             className="h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 transition-colors"

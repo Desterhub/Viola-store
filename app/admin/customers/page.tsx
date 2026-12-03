@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -13,63 +13,28 @@ import {
 } from "lucide-react";
 import { formatINR } from "@/lib/utils/currency";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { useAdminStore, type SyncedCustomer } from "@/hooks/useAdminStore";
 import { toast } from "sonner";
 
-interface CustomerOrderSummary {
-  id: string;
-  order_number: number;
-  total: number;
-  status: string;
-  placed_at: string;
-  shipping_address?: any;
-}
-
-interface Customer {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  ordersCount: number;
-  totalSpent: number;
-  joinedDate: string;
-  isBlocked: boolean;
-  orders?: CustomerOrderSummary[];
-}
-
 export default function AdminCustomersPage() {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [loading, setLoading] = useState(true);
+  const customers = useAdminStore((s) => s.customers);
+  const hasHydratedCustomers = useAdminStore((s) => s.hasHydratedCustomers);
+  const syncFromServer = useAdminStore((s) => s.syncFromServer);
+  const patchCustomerLocal = useAdminStore((s) => s.patchCustomerLocal);
+
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
-
-  const fetchCustomers = useCallback(async (showSpinner = false) => {
-    if (showSpinner) setRefreshing(true);
-    try {
-      const res = await fetch("/api/admin/customers", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.customers)) {
-          setCustomers(json.customers);
-        }
-      }
-    } catch {
-      // Keep existing state on transient error
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const [selectedCustomer, setSelectedCustomer] = useState<SyncedCustomer | null>(null);
 
   useEffect(() => {
-    fetchCustomers();
+    syncFromServer();
 
-    const handleFocus = () => fetchCustomers();
+    const handleFocus = () => syncFromServer(true);
     window.addEventListener("focus", handleFocus);
 
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
-        fetchCustomers();
+        syncFromServer(true);
       }
     }, 10000);
 
@@ -77,10 +42,19 @@ export default function AdminCustomersPage() {
       window.removeEventListener("focus", handleFocus);
       clearInterval(interval);
     };
-  }, [fetchCustomers]);
+  }, [syncFromServer]);
 
-  const toggleBlock = async (customer: Customer) => {
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await syncFromServer(true);
+    setRefreshing(false);
+    toast.success("Customers refreshed");
+  };
+
+  const toggleBlock = async (customer: SyncedCustomer) => {
     const newBlockedState = !customer.isBlocked;
+    patchCustomerLocal(customer.id, { isBlocked: newBlockedState });
+
     try {
       const res = await fetch("/api/admin/customers", {
         method: "PATCH",
@@ -97,16 +71,13 @@ export default function AdminCustomersPage() {
         throw new Error(json.error || "Failed to update customer status");
       }
 
-      setCustomers((prev) =>
-        prev.map((c) => (c.id === customer.id ? { ...c, isBlocked: newBlockedState } : c))
-      );
-
       if (newBlockedState) {
         toast.error(`Blocked ${customer.name}`);
       } else {
         toast.success(`Unblocked ${customer.name}`);
       }
     } catch (err: any) {
+      patchCustomerLocal(customer.id, { isBlocked: customer.isBlocked });
       toast.error(err.message || "Failed to update customer status");
     }
   };
@@ -117,6 +88,8 @@ export default function AdminCustomersPage() {
       c.email.toLowerCase().includes(search.toLowerCase()) ||
       c.phone.toLowerCase().includes(search.toLowerCase())
   );
+
+  const loading = !hasHydratedCustomers && customers.length === 0;
 
   return (
     <div className="space-y-6">
@@ -134,10 +107,7 @@ export default function AdminCustomersPage() {
         </div>
 
         <button
-          onClick={() => {
-            fetchCustomers(true);
-            toast.success("Customers refreshed");
-          }}
+          onClick={handleRefresh}
           className="self-start sm:self-auto h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 transition-colors"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />

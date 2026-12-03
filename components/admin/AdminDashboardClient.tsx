@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Package,
@@ -13,6 +13,7 @@ import { StatCard } from "@/components/admin/StatCard";
 import { SalesChart } from "@/components/admin/SalesChart";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { formatINR } from "@/lib/utils/currency";
+import { useAdminStore } from "@/hooks/useAdminStore";
 
 interface DashboardStats {
   total_sales: number;
@@ -34,95 +35,102 @@ export function AdminDashboardClient({
   initialStats,
   initialRecentOrders,
 }: AdminDashboardClientProps) {
-  const [stats, setStats] = useState<DashboardStats>(initialStats);
-  const [recentOrders, setRecentOrders] = useState<any[]>(initialRecentOrders);
+  const storeOrders = useAdminStore((s) => s.orders);
+  const storeCustomers = useAdminStore((s) => s.customers);
+  const storeProducts = useAdminStore((s) => s.products);
+  const hasHydratedOrders = useAdminStore((s) => s.hasHydratedOrders);
+  const syncFromServer = useAdminStore((s) => s.syncFromServer);
+  const recordPlacedOrder = useAdminStore((s) => s.recordPlacedOrder);
   const [syncing, setSyncing] = useState(false);
 
-  const syncDashboard = useCallback(async () => {
-    setSyncing(true);
-    try {
-      const [ordersRes, customersRes, productsRes] = await Promise.all([
-        fetch("/api/admin/orders", { cache: "no-store" }),
-        fetch("/api/admin/customers", { cache: "no-store" }),
-        fetch("/api/admin/products", { cache: "no-store" }),
-      ]);
-
-      let orders: any[] = [];
-      if (ordersRes.ok) {
-        const json = await ordersRes.json();
-        if (Array.isArray(json.orders)) {
-          orders = json.orders;
+  // Merge any SSR-provided orders into the shared store immediately
+  useEffect(() => {
+    if (Array.isArray(initialRecentOrders) && initialRecentOrders.length > 0) {
+      initialRecentOrders.forEach((o) => {
+        if (o && (o.id || o.order_number)) {
+          recordPlacedOrder(o);
         }
-      }
-
-      let customersCount = stats.customers_count;
-      if (customersRes.ok) {
-        const json = await customersRes.json();
-        if (Array.isArray(json.customers)) {
-          customersCount = json.customers.length;
-        }
-      }
-
-      let lowStockCount = stats.low_stock_count;
-      if (productsRes.ok) {
-        const json = await productsRes.json();
-        if (Array.isArray(json.products)) {
-          lowStockCount = json.products.filter(
-            (p: any) => Number(p.stock_qty ?? 10) <= Number(p.low_stock_threshold ?? 5)
-          ).length;
-        }
-      }
-
-      const totalSales = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-      const dailyMap: Record<string, number> = {};
-      orders.forEach((o) => {
-        const d = o.placed_at
-          ? new Date(o.placed_at).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })
-          : "Today";
-        dailyMap[d] = (dailyMap[d] || 0) + (Number(o.total) || 0);
       });
-
-      setRecentOrders(orders.slice(0, 8));
-      setStats((prev) => ({
-        ...prev,
-        total_sales: totalSales,
-        orders_count: orders.length,
-        customers_count: customersCount,
-        low_stock_count: lowStockCount,
-        sales_chart: Object.entries(dailyMap).map(([date, amount]) => ({
-          date,
-          amount,
-        })),
-      }));
-    } catch {
-      // Keep existing snapshot on transient error
-    } finally {
-      setSyncing(false);
     }
-  }, [stats.customers_count, stats.low_stock_count]);
+  }, [initialRecentOrders, recordPlacedOrder]);
 
   useEffect(() => {
-    syncDashboard();
+    syncFromServer(true);
 
     const handleFocus = () => {
-      syncDashboard();
+      syncFromServer(true);
     };
     window.addEventListener("focus", handleFocus);
 
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
-        syncDashboard();
+        syncFromServer(true);
       }
-    }, 8000);
+    }, 10000);
 
     return () => {
       window.removeEventListener("focus", handleFocus);
       clearInterval(interval);
     };
-  }, [syncDashboard]);
+  }, [syncFromServer]);
+
+  const activeOrders = useMemo(() => {
+    if (storeOrders.length > 0 || hasHydratedOrders) return storeOrders;
+    return initialRecentOrders;
+  }, [storeOrders, hasHydratedOrders, initialRecentOrders]);
+
+  const computed = useMemo(() => {
+    const useLive = activeOrders.length > 0 || hasHydratedOrders;
+    const totalSales = useLive
+      ? activeOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0)
+      : initialStats.total_sales;
+    const ordersCount = useLive ? activeOrders.length : initialStats.orders_count;
+    const customersCount =
+      storeCustomers.length > 0 ? storeCustomers.length : initialStats.customers_count;
+    const lowStockCount =
+      storeProducts.length > 0
+        ? storeProducts.filter(
+            (p: any) => Number(p.stock_qty ?? 10) <= Number(p.low_stock_threshold ?? 5)
+          ).length
+        : initialStats.low_stock_count;
+
+    const dailyMap: Record<string, number> = {};
+    activeOrders.forEach((o) => {
+      const d = o.placed_at
+        ? new Date(o.placed_at).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          })
+        : "Today";
+      dailyMap[d] = (dailyMap[d] || 0) + (Number(o.total) || 0);
+    });
+
+    const chart =
+      Object.keys(dailyMap).length > 0
+        ? Object.entries(dailyMap).map(([date, amount]) => ({ date, amount }))
+        : initialStats.sales_chart;
+
+    return {
+      total_sales: totalSales,
+      orders_count: ordersCount,
+      customers_count: customersCount,
+      low_stock_count: lowStockCount,
+      sales_chart: chart,
+      recentOrders: activeOrders.slice(0, 8),
+    };
+  }, [
+    activeOrders,
+    hasHydratedOrders,
+    storeCustomers.length,
+    storeProducts,
+    initialStats,
+  ]);
+
+  const handleManualSync = async () => {
+    setSyncing(true);
+    await syncFromServer(true);
+    setSyncing(false);
+  };
 
   return (
     <div className="space-y-8">
@@ -136,7 +144,7 @@ export function AdminDashboardClient({
         </div>
 
         <button
-          onClick={syncDashboard}
+          onClick={handleManualSync}
           disabled={syncing}
           className="self-start sm:self-auto h-9 px-4 bg-white border border-[#EBE5DB] rounded-full text-xs font-medium text-[#181614] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
         >
@@ -149,16 +157,16 @@ export function AdminDashboardClient({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Total Sales"
-          value={formatINR(stats.total_sales || 0)}
-          delta={Number(stats.total_sales_delta || 0)}
+          value={formatINR(computed.total_sales || 0)}
+          delta={Number(initialStats.total_sales_delta || 0)}
           deltaLabel="from last month"
           icon={<ShoppingBag className="w-4 h-4 text-[#181614]" strokeWidth={1.5} />}
         />
         <Link href="/admin/orders" className="block transition-transform hover:-translate-y-0.5">
           <StatCard
             title="Orders"
-            value={String(stats.orders_count || 0)}
-            delta={Number(stats.orders_delta || 0)}
+            value={String(computed.orders_count || 0)}
+            delta={Number(initialStats.orders_delta || 0)}
             deltaLabel="from last month"
             icon={<Package className="w-4 h-4 text-[#181614]" strokeWidth={1.5} />}
           />
@@ -166,8 +174,8 @@ export function AdminDashboardClient({
         <Link href="/admin/customers" className="block transition-transform hover:-translate-y-0.5">
           <StatCard
             title="Customers"
-            value={String(stats.customers_count || 0)}
-            delta={Number(stats.customers_delta || 0)}
+            value={String(computed.customers_count || 0)}
+            delta={Number(initialStats.customers_delta || 0)}
             deltaLabel="from last month"
             icon={<Users className="w-4 h-4 text-[#181614]" strokeWidth={1.5} />}
           />
@@ -175,8 +183,8 @@ export function AdminDashboardClient({
         <Link href="/admin/inventory" className="block transition-transform hover:-translate-y-0.5">
           <StatCard
             title="Low Stock"
-            value={String(stats.low_stock_count || 0)}
-            isAlert={stats.low_stock_count > 0}
+            value={String(computed.low_stock_count || 0)}
+            isAlert={computed.low_stock_count > 0}
             alertText="Items need restocking"
             icon={<AlertCircle className="w-4 h-4 text-[#DC2626]" strokeWidth={1.5} />}
           />
@@ -184,7 +192,7 @@ export function AdminDashboardClient({
       </div>
 
       {/* 4.1 Sales Chart - 30 Days */}
-      <SalesChart initialData={stats.sales_chart || []} />
+      <SalesChart initialData={computed.sales_chart || []} />
 
       {/* 4.1 Recent Orders Table */}
       <div className="bg-white rounded-3xl p-6 border border-[#EBE5DB] space-y-4 shadow-subtle">
@@ -192,7 +200,7 @@ export function AdminDashboardClient({
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-[#181614]">Recent Orders</h2>
             <span className="text-[11px] bg-[#FAF6F0] text-[#581825] px-2 py-0.5 rounded-full font-medium">
-              {recentOrders.length} Recent
+              {computed.recentOrders.length} Recent
             </span>
           </div>
           <Link
@@ -216,14 +224,14 @@ export function AdminDashboardClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F9F7F3]">
-              {recentOrders.length === 0 ? (
+              {computed.recentOrders.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-[#736E67]">
                     No orders recorded yet.
                   </td>
                 </tr>
               ) : (
-                recentOrders.map((order) => {
+                computed.recentOrders.map((order) => {
                   const customerName =
                     (order.shipping_address as any)?.name ||
                     order.email ||

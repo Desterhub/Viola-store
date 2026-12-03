@@ -10,6 +10,7 @@ import { signupSchema, type SignupFormValues } from "@/lib/validators/auth";
 import { PillButton } from "@/components/common/PillButton";
 import { Logo } from "@/components/common/Logo";
 import { createClient } from "@/lib/supabase/client";
+import { useAdminStore } from "@/hooks/useAdminStore";
 import { toast } from "sonner";
 
 function SignupForm() {
@@ -55,6 +56,12 @@ function SignupForm() {
       if (data.session) {
         await supabase.auth.setSession(data.session);
       }
+
+      useAdminStore.getState().recordCustomerSignup({
+        email: values.email,
+        name: values.fullName,
+        phone: values.phone,
+      });
 
       window.dispatchEvent(new Event("viola-auth-changed"));
       toast.success("Account created successfully! Welcome to VIOLA.");

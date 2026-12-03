@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseCircuitOpen, withTimeout } from "@/lib/supabase/fetch";
 import fs from "fs";
 import path from "path";
 
@@ -59,36 +60,32 @@ const loadCatalogCached = cache(async (includeDrafts: boolean): Promise<CatalogP
   let customProducts: CatalogProduct[] = [];
   let overrides: Record<string, Partial<CatalogProduct>> = {};
 
-  try {
-    const adminClient = createAdminClient();
+  if (!isSupabaseCircuitOpen()) {
+    try {
+      const adminClient = createAdminClient();
 
-    const queryPromise = Promise.all([
-      adminClient
-        .from("products")
-        .select(
-          "*, brand:brands(id, name, slug), category:categories(id, name, slug), subcategory:subcategories(id, name, slug), images:product_images(*)"
-        )
-        .order("created_at", { ascending: false }),
-      adminClient
-        .from("settings")
-        .select("*")
-        .eq("key", "catalog_product_overrides")
-        .maybeSingle(),
-      adminClient
-        .from("settings")
-        .select("*")
-        .eq("key", "catalog_custom_products")
-        .maybeSingle(),
-    ]);
-
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("Catalog fetch timeout")), 950)
-    );
-
-    const [productsRes, overridesRes, customRes] = await Promise.race([
-      queryPromise,
-      timeoutPromise,
-    ]);
+      const [productsRes, overridesRes, customRes] = await withTimeout(
+        Promise.all([
+          adminClient
+            .from("products")
+            .select(
+              "*, brand:brands(id, name, slug), category:categories(id, name, slug), subcategory:subcategories(id, name, slug), images:product_images(*)"
+            )
+            .order("created_at", { ascending: false }),
+          adminClient
+            .from("settings")
+            .select("*")
+            .eq("key", "catalog_product_overrides")
+            .maybeSingle(),
+          adminClient
+            .from("settings")
+            .select("*")
+            .eq("key", "catalog_custom_products")
+            .maybeSingle(),
+        ]),
+        800,
+        "Catalog fetch timeout"
+      );
 
     if (productsRes.data && Array.isArray(productsRes.data)) {
       dbRows = productsRes.data.map((p: any) => {
@@ -127,8 +124,9 @@ const loadCatalogCached = cache(async (includeDrafts: boolean): Promise<CatalogP
         customProducts = val;
       }
     }
-  } catch {
-    // Graceful fallback if DB is unreachable
+    } catch {
+      // Graceful fallback if DB is unreachable
+    }
   }
 
   const staticCatalog = loadStaticDemoCatalog();

@@ -7,37 +7,27 @@ import { Search, Bell, ChevronDown, LogOut, Menu, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { useAdmin } from "./AdminContext";
+import { useAdminStore } from "@/hooks/useAdminStore";
 
 export function AdminTopbar() {
   const router = useRouter();
   const { toggleSidebar } = useAdmin();
+  const storeOrders = useAdminStore((s) => s.orders);
+  const syncFromServer = useAdminStore((s) => s.syncFromServer);
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [recentAlerts, setRecentAlerts] = useState<any[]>([]);
+  const recentAlerts = storeOrders.slice(0, 5);
   const [adminUser, setAdminUser] = useState({ name: "Harsh", email: "harsh@violaaudio.in" });
   const supabase = createClient();
 
   useEffect(() => {
-    async function loadAlerts() {
-      try {
-        const res = await fetch("/api/admin/orders", { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json.orders)) {
-            setRecentAlerts(json.orders.slice(0, 5));
-          }
-        }
-      } catch {
-        // Ignore
-      }
-    }
-    loadAlerts();
+    syncFromServer();
     const interval = setInterval(() => {
-      if (document.visibilityState === "visible") loadAlerts();
+      if (document.visibilityState === "visible") syncFromServer(true);
     }, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [syncFromServer]);
 
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();

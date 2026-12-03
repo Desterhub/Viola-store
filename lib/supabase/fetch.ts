@@ -1,10 +1,43 @@
-// Fast-failing Supabase fetch wrapper with strict wall-clock race timeout
-// and 60s circuit breaker so unreachable Supabase never causes 7s+ streams or 504s.
-let offlineUntil = 0;
+// Shared global circuit breaker + wall-clock race timeout across Next.js server & client bundles.
+// Prevents dead/NXDOMAIN Supabase hosts from adding 7s+ latency per API call or SSR render.
+declare global {
+  // eslint-disable-next-line no-var
+  var __violaSupabaseOfflineUntil: number | undefined;
+}
 
-export function createFastSupabaseFetch(timeoutMs = 900): typeof fetch {
+const OFFLINE_COOLDOWN_MS = 120_000;
+
+export function isSupabaseCircuitOpen(): boolean {
+  return Date.now() < (globalThis.__violaSupabaseOfflineUntil || 0);
+}
+
+export function markSupabaseOffline(): void {
+  globalThis.__violaSupabaseOfflineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
+}
+
+export function withTimeout<T>(promise: Promise<T>, ms = 800, label = "Operation timeout"): Promise<T> {
+  if (isSupabaseCircuitOpen()) {
+    return Promise.reject(new TypeError(`fetch failed (${label} circuit open)`));
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      markSupabaseOffline();
+      const err = new Error(label);
+      err.name = "AbortError";
+      reject(err);
+    }, ms);
+  });
+
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+export function createFastSupabaseFetch(timeoutMs = 800): typeof fetch {
   return async (input, init) => {
-    if (Date.now() < offlineUntil) {
+    if (isSupabaseCircuitOpen()) {
       throw new TypeError("fetch failed (supabase circuit open)");
     }
 
@@ -23,7 +56,7 @@ export function createFastSupabaseFetch(timeoutMs = 900): typeof fetch {
     const timeoutPromise = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         controller.abort();
-        offlineUntil = Date.now() + 60_000;
+        markSupabaseOffline();
         const timeoutErr = new Error("Supabase fetch timeout");
         timeoutErr.name = "AbortError";
         reject(timeoutErr);
@@ -40,7 +73,7 @@ export function createFastSupabaseFetch(timeoutMs = 900): typeof fetch {
       ]);
       return response;
     } catch (err) {
-      offlineUntil = Date.now() + 60_000;
+      markSupabaseOffline();
       throw err;
     } finally {
       if (timer) clearTimeout(timer);

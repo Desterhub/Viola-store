@@ -1,6 +1,7 @@
 import React from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseCircuitOpen, withTimeout } from "@/lib/supabase/fetch";
 import { getFallbackAccounts, getFallbackOrders } from "@/lib/auth/admin-session";
 import {
   getFallbackOrdersList,
@@ -27,36 +28,33 @@ export default async function AdminDashboardPage() {
   let dbProfiles: any[] = [];
   let lowStockCount = 0;
 
-  try {
-    const queryPromise = Promise.all([
-      supabase
-        .from("orders")
-        .select("id, user_id, order_number, email, phone, total, status, placed_at, shipping_address")
-        .order("placed_at", { ascending: false }),
-      supabase.from("profiles").select("id, full_name, phone, role, is_blocked, created_at"),
-      supabase.from("products").select("*", { count: "exact", head: true }).lte("stock_qty", 5),
-    ]);
+  if (!isSupabaseCircuitOpen()) {
+    try {
+      const [ordersRes, profilesRes, lowStockRes] = await withTimeout(
+        Promise.all([
+          supabase
+            .from("orders")
+            .select("id, user_id, order_number, email, phone, total, status, placed_at, shipping_address")
+            .order("placed_at", { ascending: false }),
+          supabase.from("profiles").select("id, full_name, phone, role, is_blocked, created_at"),
+          supabase.from("products").select("*", { count: "exact", head: true }).lte("stock_qty", 5),
+        ]),
+        800,
+        "Dashboard Supabase timeout"
+      );
 
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("Dashboard Supabase timeout")), 900)
-    );
-
-    const [ordersRes, profilesRes, lowStockRes] = await Promise.race([
-      queryPromise,
-      timeoutPromise,
-    ]);
-
-    if (Array.isArray(ordersRes.data)) {
-      dbOrders = ordersRes.data as FallbackOrderRecord[];
+      if (Array.isArray(ordersRes.data)) {
+        dbOrders = ordersRes.data as FallbackOrderRecord[];
+      }
+      if (Array.isArray(profilesRes.data)) {
+        dbProfiles = profilesRes.data;
+      }
+      if (lowStockRes.count !== null) {
+        lowStockCount = lowStockRes.count;
+      }
+    } catch {
+      // Graceful fallback when Supabase is unreachable
     }
-    if (Array.isArray(profilesRes.data)) {
-      dbProfiles = profilesRes.data;
-    }
-    if (lowStockRes.count !== null) {
-      lowStockCount = lowStockRes.count;
-    }
-  } catch {
-    // Graceful fallback when Supabase is unreachable
   }
 
   const mergedOrders = mergeOrdersDeduplicated(dbOrders, fallbackOrders);

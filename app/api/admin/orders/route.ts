@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseCircuitOpen, withTimeout } from "@/lib/supabase/fetch";
 import { getFallbackOrders } from "@/lib/auth/admin-session";
 import {
   getFallbackOrdersList,
@@ -20,19 +21,25 @@ export async function GET(req: NextRequest) {
     let dbOrders: FallbackOrderRecord[] = [];
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
-    if (supabaseUrl && !supabaseUrl.includes("placeholder")) {
+    if (supabaseUrl && !supabaseUrl.includes("placeholder") && !isSupabaseCircuitOpen()) {
       try {
         const adminClient = createAdminClient();
-        const { data: orders, error } = await adminClient
-          .from("orders")
-          .select("*, order_items(*)")
-          .order("placed_at", { ascending: false });
+        const { data: orders, error } = await withTimeout(
+          Promise.resolve(
+            adminClient
+              .from("orders")
+              .select("*, order_items(*)")
+              .order("placed_at", { ascending: false })
+          ),
+          800,
+          "Admin orders timeout"
+        );
 
         if (!error && Array.isArray(orders)) {
           dbOrders = orders as FallbackOrderRecord[];
         }
       } catch {
-        // Use fallback orders if Supabase is unreachable
+        // Use fallback orders if Supabase is unreachable or timed out
       }
     }
 
@@ -61,26 +68,38 @@ export async function PATCH(req: NextRequest) {
     let dbUpdated: any = null;
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-    if (supabaseUrl && !supabaseUrl.includes("placeholder")) {
+    if (supabaseUrl && !supabaseUrl.includes("placeholder") && !isSupabaseCircuitOpen()) {
       try {
         const adminClient = createAdminClient();
-        const { data: updated, error } = await adminClient
-          .from("orders")
-          .update(updatePayload)
-          .eq("id", orderId)
-          .select()
-          .maybeSingle();
+        const { data: updated, error } = await withTimeout(
+          Promise.resolve(
+            adminClient
+              .from("orders")
+              .update(updatePayload)
+              .eq("id", orderId)
+              .select()
+              .maybeSingle()
+          ),
+          800,
+          "Admin order update timeout"
+        );
 
         if (!error && updated) {
           dbUpdated = updated;
           if (status) {
-            await adminClient.from("order_status_history").insert({
-              order_id: orderId,
-              status: status.toLowerCase(),
-              note:
-                note ||
-                `Status updated to ${status} via Admin Portal. Tracking: ${trackingNumber || "N/A"}`,
-            });
+            await withTimeout(
+              Promise.resolve(
+                adminClient.from("order_status_history").insert({
+                  order_id: orderId,
+                  status: status.toLowerCase(),
+                  note:
+                    note ||
+                    `Status updated to ${status} via Admin Portal. Tracking: ${trackingNumber || "N/A"}`,
+                })
+              ),
+              600,
+              "Order history timeout"
+            ).catch(() => {});
           }
         } else if (error && !updatedFallback) {
           return NextResponse.json({ error: error.message }, { status: 500 });

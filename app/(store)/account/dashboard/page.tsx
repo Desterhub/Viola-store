@@ -53,6 +53,7 @@ export default function CustomerDashboardPage() {
   const [userName, setUserName] = useState<string>("");
   const [userEmail, setUserEmail] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [chartRange, setChartRange] = useState<"all" | "30" | "90" | "monthly">("all");
   const wishlistIds = useWishlist((s) => s.productIds);
   const cartItems = useCart((s) => s.items);
 
@@ -113,28 +114,63 @@ export default function CustomerDashboardPage() {
       0
     );
 
-    // Chronological expenditure chart (oldest -> newest)
+    // Chronological expenditure chart (strictly oldest left -> newest right: Jan..Nov..Dec)
     const sortedAsc = [...validOrders].sort((a, b) => {
       const ta = a.placed_at ? new Date(a.placed_at).getTime() : 0;
       const tb = b.placed_at ? new Date(b.placed_at).getTime() : 0;
       return ta - tb;
     });
 
-    const chartMap = new Map<string, number>();
-    for (const o of sortedAsc) {
-      const label = o.placed_at
-        ? new Date(o.placed_at).toLocaleDateString("en-IN", {
-            day: "numeric",
-            month: "short",
-          })
-        : `#${o.order_number}`;
-      chartMap.set(label, (chartMap.get(label) || 0) + (Number(o.total) || 0));
+    const filteredForChart = (() => {
+      if (chartRange === "30" || chartRange === "90") {
+        const days = Number(chartRange);
+        const latestTs = Math.max(
+          ...sortedAsc.map((o) => (o.placed_at ? new Date(o.placed_at).getTime() : 0)),
+          0
+        );
+        const cutoff = latestTs - days * 24 * 60 * 60 * 1000;
+        const sub = sortedAsc.filter(
+          (o) => !o.placed_at || new Date(o.placed_at).getTime() >= cutoff
+        );
+        return sub.length > 0 ? sub : sortedAsc;
+      }
+      return sortedAsc;
+    })();
+
+    const chartMap = new Map<string, { date: string; amount: number; timestamp: number }>();
+    for (const o of filteredForChart) {
+      const dt = o.placed_at ? new Date(o.placed_at) : null;
+      const ts = dt ? dt.getTime() : 0;
+      const key =
+        chartRange === "monthly" && dt
+          ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`
+          : dt
+          ? dt.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+          : `#${o.order_number}`;
+      const label =
+        chartRange === "monthly" && dt
+          ? dt.toLocaleDateString("en-US", { month: "short" })
+          : key;
+      const orderTs =
+        chartRange === "monthly" && dt
+          ? new Date(dt.getFullYear(), dt.getMonth(), 1).getTime()
+          : ts;
+
+      const prev = chartMap.get(key);
+      if (prev) {
+        prev.amount += Number(o.total) || 0;
+      } else {
+        chartMap.set(key, {
+          date: label,
+          amount: Number(o.total) || 0,
+          timestamp: orderTs,
+        });
+      }
     }
 
-    const chartData = Array.from(chartMap.entries()).map(([date, amount]) => ({
-      date,
-      amount,
-    }));
+    const chartData = Array.from(chartMap.values()).sort(
+      (a, b) => a.timestamp - b.timestamp
+    );
 
     return {
       totalExpenditure,
@@ -147,7 +183,7 @@ export default function CustomerDashboardPage() {
       totalItemsCount,
       chartData,
     };
-  }, [orders]);
+  }, [orders, chartRange]);
 
   return (
     <div className="space-y-6">
@@ -237,20 +273,35 @@ export default function CustomerDashboardPage() {
       {/* Expenditure Chart + Order Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-[#E5E7EB]">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h2 className="text-sm font-medium text-[#111111]">Order Expenditure Timeline</h2>
               <p className="text-xs text-[#6B7280]">
-                Chronological view of your audio investments
+                Chronological view of your audio investments (left to right)
               </p>
             </div>
-            <Link
-              href="/account/orders"
-              className="text-xs font-medium text-[#111111] hover:text-[#C9A227] inline-flex items-center gap-1"
-            >
-              <span>All Orders</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-3">
+              <select
+                value={chartRange}
+                onChange={(e) =>
+                  setChartRange(e.target.value as "all" | "30" | "90" | "monthly")
+                }
+                aria-label="Select expenditure timeframe"
+                className="text-xs font-medium text-[#111111] bg-[#F3F4F6] border-0 rounded-full px-3 py-1.5 focus:ring-1 focus:ring-[#111111] focus:outline-none cursor-pointer"
+              >
+                <option value="all">All Orders</option>
+                <option value="30">Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+                <option value="monthly">Monthly (Jan – Dec)</option>
+              </select>
+              <Link
+                href="/account/orders"
+                className="text-xs font-medium text-[#111111] hover:text-[#C9A227] inline-flex items-center gap-1"
+              >
+                <span>All Orders</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
 
           {stats.chartData.length === 0 ? (

@@ -89,20 +89,40 @@ export function AdminDashboardClient({
       storeCustomers.length > 0 ? storeCustomers.length : initialStats.customers_count;
     const lowStockCount = storeLowStockCount || initialStats.low_stock_count;
 
-    const dailyMap: Record<string, number> = {};
-    activeOrders.forEach((o) => {
+    // Sort chronologically ascending (oldest left -> newest right: Jan..Nov..Dec)
+    const chronologicalOrders = [...activeOrders]
+      .filter((o) => (o.status || "").toLowerCase() !== "cancelled")
+      .sort((a, b) => {
+        const ta = a.placed_at ? new Date(a.placed_at).getTime() : 0;
+        const tb = b.placed_at ? new Date(b.placed_at).getTime() : 0;
+        return ta - tb;
+      });
+
+    const dailyMap = new Map<string, { date: string; amount: number; timestamp: number }>();
+    chronologicalOrders.forEach((o) => {
+      const ts = o.placed_at ? new Date(o.placed_at).getTime() : Date.now();
       const d = o.placed_at
         ? new Date(o.placed_at).toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
           })
         : "Today";
-      dailyMap[d] = (dailyMap[d] || 0) + (Number(o.total) || 0);
+      const prev = dailyMap.get(d);
+      if (prev) {
+        prev.amount += Number(o.total) || 0;
+        prev.timestamp = Math.min(prev.timestamp, ts);
+      } else {
+        dailyMap.set(d, {
+          date: d,
+          amount: Number(o.total) || 0,
+          timestamp: ts,
+        });
+      }
     });
 
     const chart =
-      Object.keys(dailyMap).length > 0
-        ? Object.entries(dailyMap).map(([date, amount]) => ({ date, amount }))
+      dailyMap.size > 0
+        ? Array.from(dailyMap.values()).sort((a, b) => a.timestamp - b.timestamp)
         : initialStats.sales_chart;
 
     return {

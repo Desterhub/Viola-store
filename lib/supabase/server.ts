@@ -10,7 +10,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder_anon_key",
     {
       global: {
-        fetch: createFastSupabaseFetch(1500),
+        fetch: createFastSupabaseFetch(4000),
       },
       cookies: {
         getAll() {

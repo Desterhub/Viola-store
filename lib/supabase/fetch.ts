@@ -5,7 +5,7 @@ declare global {
   var __violaSupabaseOfflineUntil: number | undefined;
 }
 
-const OFFLINE_COOLDOWN_MS = 120_000;
+const OFFLINE_COOLDOWN_MS = 15_000;
 
 export function isSupabaseCircuitOpen(): boolean {
   return Date.now() < (globalThis.__violaSupabaseOfflineUntil || 0);
@@ -15,7 +15,7 @@ export function markSupabaseOffline(): void {
   globalThis.__violaSupabaseOfflineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
 }
 
-export function withTimeout<T>(promise: Promise<T>, ms = 800, label = "Operation timeout"): Promise<T> {
+export function withTimeout<T>(promise: Promise<T>, ms = 3500, label = "Operation timeout"): Promise<T> {
   if (isSupabaseCircuitOpen()) {
     return Promise.reject(new TypeError(`fetch failed (${label} circuit open)`));
   }
@@ -35,7 +35,7 @@ export function withTimeout<T>(promise: Promise<T>, ms = 800, label = "Operation
   });
 }
 
-export function createFastSupabaseFetch(timeoutMs = 800): typeof fetch {
+export function createFastSupabaseFetch(timeoutMs = 3500): typeof fetch {
   return async (input, init) => {
     if (isSupabaseCircuitOpen()) {
       throw new TypeError("fetch failed (supabase circuit open)");

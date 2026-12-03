@@ -255,7 +255,7 @@ export async function POST(request: NextRequest) {
       return await tryFallbackCustomerLogin(request, trimmedUser, passwordValue);
     }
 
-    const fastFetch = createFastSupabaseFetch(900);
+    const fastFetch = createFastSupabaseFetch(4000);
     const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey, {
       global: { fetch: fastFetch },
     });

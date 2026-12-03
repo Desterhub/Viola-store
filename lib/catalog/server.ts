@@ -83,7 +83,7 @@ const loadCatalogCached = cache(async (includeDrafts: boolean): Promise<CatalogP
             .eq("key", "catalog_custom_products")
             .maybeSingle(),
         ]),
-        800,
+        4000,
         "Catalog fetch timeout"
       );
 

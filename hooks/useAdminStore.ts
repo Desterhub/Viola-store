@@ -1,7 +1,6 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
 export interface SyncedOrder {
   id: string;
@@ -48,6 +47,8 @@ interface AdminStoreState {
   orders: SyncedOrder[];
   customers: SyncedCustomer[];
   lowStockCount: number;
+  dbConnected: boolean | null;
+  dbStatus: string | null;
   hasHydratedOrders: boolean;
   hasHydratedCustomers: boolean;
   lastSyncedAt: number;
@@ -162,126 +163,120 @@ function mergeCustomers(
   return Array.from(byEmail.values()).sort((a, b) => b.totalSpent - a.totalSpent);
 }
 
+// Clear any legacy per-browser cache so all browsers stay strictly aligned to the server truth.
+if (typeof window !== "undefined") {
+  try {
+    window.localStorage.removeItem("viola-admin-live-cache");
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 let inflightSync: Promise<void> | null = null;
 
-export const useAdminStore = create<AdminStoreState>()(
-  persist(
-    (set, get) => ({
-      orders: [],
-      customers: [],
-      lowStockCount: 0,
-      hasHydratedOrders: false,
-      hasHydratedCustomers: false,
-      lastSyncedAt: 0,
+export const useAdminStore = create<AdminStoreState>()((set, get) => ({
+  orders: [],
+  customers: [],
+  lowStockCount: 0,
+  dbConnected: null,
+  dbStatus: null,
+  hasHydratedOrders: false,
+  hasHydratedCustomers: false,
+  lastSyncedAt: 0,
 
-      recordPlacedOrder: (order) => {
-        set((state) => {
-          const nextOrders = mergeOrders([order], state.orders);
-          const nextCustomers = mergeCustomers([], state.customers, nextOrders);
-          return {
-            orders: nextOrders,
-            customers: nextCustomers,
-            hasHydratedOrders: true,
-            hasHydratedCustomers: true,
-          };
-        });
-      },
+  recordPlacedOrder: (order) => {
+    set((state) => {
+      const nextOrders = mergeOrders([order], state.orders);
+      const nextCustomers = mergeCustomers([], state.customers, nextOrders);
+      return {
+        orders: nextOrders,
+        customers: nextCustomers,
+        hasHydratedOrders: true,
+        hasHydratedCustomers: true,
+      };
+    });
+  },
 
-      recordCustomerSignup: ({ id, email, name, phone }) => {
-        const cleanEmail = (email || "").trim().toLowerCase();
-        if (!cleanEmail) return;
-        const now = new Date().toISOString();
-        const newCust: SyncedCustomer = {
-          id: id || `cust-${cleanEmail}`,
-          name: name || cleanEmail.split("@")[0],
-          email: cleanEmail,
-          phone: phone || "—",
-          ordersCount: 0,
-          totalSpent: 0,
-          joinedAt: now,
-          joinedDate: new Date(now).toLocaleDateString("en-IN", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          }),
-          isBlocked: false,
-          orders: [],
-        };
-        set((state) => ({
-          customers: mergeCustomers([newCust], state.customers, state.orders),
-          hasHydratedCustomers: true,
-        }));
-      },
-
-      patchOrderLocal: (orderId, patch) => {
-        set((state) => ({
-          orders: state.orders.map((o) => (o.id === orderId ? { ...o, ...patch } : o)),
-        }));
-      },
-
-      patchCustomerLocal: (customerId, patch) => {
-        set((state) => ({
-          customers: state.customers.map((c) =>
-            c.id === customerId ? { ...c, ...patch } : c
-          ),
-        }));
-      },
-
-      syncFromServer: async (force = false) => {
-        const state = get();
-        if (!force && Date.now() - state.lastSyncedAt < 5000 && state.hasHydratedOrders) {
-          return;
-        }
-        if (inflightSync) return inflightSync;
-
-        inflightSync = (async () => {
-          try {
-            const res = await fetch("/api/admin/sync", { cache: "no-store" });
-            if (!res.ok) return;
-
-            const json = await res.json().catch(() => null);
-            if (!json) return;
-
-            const serverOrders = Array.isArray(json.orders) ? (json.orders as SyncedOrder[]) : [];
-            const serverCustomers = Array.isArray(json.customers)
-              ? (json.customers as SyncedCustomer[])
-              : [];
-            const lowStockCount =
-              typeof json.lowStockCount === "number" ? json.lowStockCount : get().lowStockCount;
-
-            const current = get();
-            const mergedOrders = mergeOrders(serverOrders, current.orders);
-            const mergedCustomers = mergeCustomers(
-              serverCustomers,
-              current.customers,
-              mergedOrders
-            );
-
-            set({
-              orders: mergedOrders,
-              customers: mergedCustomers,
-              lowStockCount,
-              hasHydratedOrders: true,
-              hasHydratedCustomers: true,
-              lastSyncedAt: Date.now(),
-            });
-          } catch {
-            // Preserve local persisted orders/customers on transient network issues
-          } finally {
-            inflightSync = null;
-          }
-        })();
-
-        return inflightSync;
-      },
-    }),
-    {
-      name: "viola-admin-live-cache",
-      partialize: (state) => ({
-        orders: state.orders.slice(0, 50),
-        customers: state.customers.slice(0, 100),
-        lowStockCount: state.lowStockCount,
+  recordCustomerSignup: ({ id, email, name, phone }) => {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    if (!cleanEmail) return;
+    const now = new Date().toISOString();
+    const newCust: SyncedCustomer = {
+      id: id || `cust-${cleanEmail}`,
+      name: name || cleanEmail.split("@")[0],
+      email: cleanEmail,
+      phone: phone || "—",
+      ordersCount: 0,
+      totalSpent: 0,
+      joinedAt: now,
+      joinedDate: new Date(now).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
       }),
+      isBlocked: false,
+      orders: [],
+    };
+    set((state) => ({
+      customers: mergeCustomers([newCust], state.customers, state.orders),
+      hasHydratedCustomers: true,
+    }));
+  },
+
+  patchOrderLocal: (orderId, patch) => {
+    set((state) => ({
+      orders: state.orders.map((o) => (o.id === orderId ? { ...o, ...patch } : o)),
+    }));
+  },
+
+  patchCustomerLocal: (customerId, patch) => {
+    set((state) => ({
+      customers: state.customers.map((c) =>
+        c.id === customerId ? { ...c, ...patch } : c
+      ),
+    }));
+  },
+
+  syncFromServer: async (force = false) => {
+    const state = get();
+    if (!force && Date.now() - state.lastSyncedAt < 5000 && state.hasHydratedOrders) {
+      return;
     }
-  )
-);
+    if (inflightSync) return inflightSync;
+
+    inflightSync = (async () => {
+      try {
+        const res = await fetch("/api/admin/sync", { cache: "no-store" });
+        if (!res.ok) return;
+
+        const json = await res.json().catch(() => null);
+        if (!json) return;
+
+        const serverOrders = Array.isArray(json.orders) ? (json.orders as SyncedOrder[]) : [];
+        const serverCustomers = Array.isArray(json.customers)
+          ? (json.customers as SyncedCustomer[])
+          : [];
+        const lowStockCount =
+          typeof json.lowStockCount === "number" ? json.lowStockCount : get().lowStockCount;
+
+        // Replace with canonical server state so every browser displays identical data
+        set({
+          orders: mergeOrders(serverOrders, []),
+          customers: mergeCustomers(serverCustomers, [], serverOrders),
+          lowStockCount,
+          dbConnected: typeof json.dbConnected === "boolean" ? json.dbConnected : null,
+          dbStatus: typeof json.dbStatus === "string" ? json.dbStatus : null,
+          hasHydratedOrders: true,
+          hasHydratedCustomers: true,
+          lastSyncedAt: Date.now(),
+        });
+      } catch {
+        // Keep current in-memory view on transient network glitch
+      } finally {
+        inflightSync = null;
+      }
+    })();
+
+    return inflightSync;
+  },
+}));

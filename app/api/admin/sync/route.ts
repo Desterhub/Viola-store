@@ -1,10 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseCircuitOpen, withTimeout } from "@/lib/supabase/fetch";
-import { getFallbackAccounts, getFallbackOrders } from "@/lib/auth/admin-session";
 import {
   getFallbackOrdersList,
-  mergeOrdersDeduplicated,
   type FallbackOrderRecord,
 } from "@/lib/fallback/orders-store";
 import { buildMergedCustomersDirectory } from "@/lib/fallback/customers-store";
@@ -13,14 +11,10 @@ import { loadStaticDemoCatalog } from "@/lib/catalog/server";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
-    const [cookieOrders, cookieAccounts] = await Promise.all([
-      getFallbackOrders(req.cookies),
-      getFallbackAccounts(req.cookies),
-    ]);
-
-    const fallbackOrders = getFallbackOrdersList(cookieOrders as FallbackOrderRecord[]);
+    let dbConnected = false;
+    let dbStatus = "Live Supabase database not configured or unreachable";
     let dbOrders: FallbackOrderRecord[] = [];
     let dbProfiles: any[] = [];
     let dbLowStockCount: number | null = null;
@@ -29,7 +23,7 @@ export async function GET(req: NextRequest) {
     if (supabaseUrl && !supabaseUrl.includes("placeholder") && !isSupabaseCircuitOpen()) {
       try {
         const adminClient = createAdminClient();
-        const [ordersRes, profilesRes, lowStockRes] = await withTimeout(
+        const [ordersRes, profilesRes, lowStockRes, usersRes] = await withTimeout(
           Promise.all([
             adminClient
               .from("orders")
@@ -42,30 +36,43 @@ export async function GET(req: NextRequest) {
               .from("products")
               .select("*", { count: "exact", head: true })
               .lte("stock_qty", 5),
+            adminClient.auth.admin.listUsers({ page: 1, perPage: 200 }),
           ]),
-          450,
+          3500,
           "Admin unified sync timeout"
         );
 
+        const emailById = new Map<string, string>();
+        for (const u of usersRes?.data?.users || []) {
+          if (u.id && u.email) emailById.set(u.id, u.email);
+        }
+
         if (!ordersRes.error && Array.isArray(ordersRes.data)) {
+          dbConnected = true;
+          dbStatus = "Connected to shared Supabase database";
           dbOrders = ordersRes.data as FallbackOrderRecord[];
         }
         if (!profilesRes.error && Array.isArray(profilesRes.data)) {
-          dbProfiles = profilesRes.data;
+          dbProfiles = profilesRes.data.map((p: any) => ({
+            ...p,
+            email: emailById.get(p.id) || null,
+          }));
         }
         if (lowStockRes.count !== null) {
           dbLowStockCount = lowStockRes.count;
         }
-      } catch {
-        // Fallback immediately when Supabase is unreachable/slow
+      } catch (err: any) {
+        dbStatus = `Supabase unreachable (${err?.message || "network error"})`;
       }
     }
 
-    const orders = mergeOrdersDeduplicated(dbOrders, fallbackOrders);
+    // Never merge per-browser cookies in Admin endpoints; when DB is connected it is 100% authoritative.
+    const orders = dbConnected ? dbOrders : getFallbackOrdersList();
     const customers = buildMergedCustomersDirectory({
       dbProfiles,
-      cookieAccounts,
+      cookieAccounts: [],
       orders,
+      includeFallback: !dbConnected,
     });
 
     const lowStockCount =
@@ -75,11 +82,20 @@ export async function GET(req: NextRequest) {
             (p) => Number(p.stock_qty ?? 10) <= Number(p.low_stock_threshold ?? 5)
           ).length;
 
-    return NextResponse.json({
-      orders,
-      customers,
-      lowStockCount,
-    });
+    return NextResponse.json(
+      {
+        orders,
+        customers,
+        lowStockCount,
+        dbConnected,
+        dbStatus,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { error: err?.message || "Failed to sync admin data" },

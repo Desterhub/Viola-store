@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseCircuitOpen, withTimeout } from "@/lib/supabase/fetch";
-import { getFallbackAccounts, getFallbackOrders } from "@/lib/auth/admin-session";
 import {
   getFallbackOrdersList,
-  mergeOrdersDeduplicated,
   type FallbackOrderRecord,
 } from "@/lib/fallback/orders-store";
 import {
@@ -15,14 +13,9 @@ import {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
-    const [cookieAccounts, cookieOrders] = await Promise.all([
-      getFallbackAccounts(req.cookies),
-      getFallbackOrders(req.cookies),
-    ]);
-
-    const fallbackOrders = getFallbackOrdersList(cookieOrders as FallbackOrderRecord[]);
+    let dbConnected = false;
     let dbProfiles: any[] = [];
     let dbOrders: FallbackOrderRecord[] = [];
 
@@ -41,7 +34,7 @@ export async function GET(req: NextRequest) {
               .order("placed_at", { ascending: false }),
             adminClient.auth.admin.listUsers({ page: 1, perPage: 200 }),
           ]),
-          800,
+          3500,
           "Admin customers fetch timeout"
         );
 
@@ -50,13 +43,14 @@ export async function GET(req: NextRequest) {
           if (u.id && u.email) emailById.set(u.id, u.email);
         }
 
-        if (Array.isArray(profilesRes.data)) {
+        if (!profilesRes.error && Array.isArray(profilesRes.data)) {
           dbProfiles = profilesRes.data.map((p: any) => ({
             ...p,
             email: emailById.get(p.id) || null,
           }));
         }
-        if (Array.isArray(ordersRes.data)) {
+        if (!ordersRes.error && Array.isArray(ordersRes.data)) {
+          dbConnected = true;
           dbOrders = ordersRes.data as FallbackOrderRecord[];
         }
       } catch {
@@ -64,14 +58,18 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const mergedOrders = mergeOrdersDeduplicated(dbOrders, fallbackOrders);
+    const orders = dbConnected ? dbOrders : getFallbackOrdersList();
     const customers = buildMergedCustomersDirectory({
       dbProfiles,
-      cookieAccounts,
-      orders: mergedOrders,
+      cookieAccounts: [],
+      orders,
+      includeFallback: !dbConnected,
     });
 
-    return NextResponse.json({ customers });
+    return NextResponse.json(
+      { customers, dbConnected },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { error: err?.message || "Failed to load customers" },

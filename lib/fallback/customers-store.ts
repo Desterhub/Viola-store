@@ -166,9 +166,12 @@ export function buildMergedCustomersDirectory(params: {
   }>;
   cookieAccounts?: FallbackAccountRecord[];
   orders?: FallbackOrderRecord[];
+  includeFallback?: boolean;
 }): AdminCustomerView[] {
-  const { dbProfiles = [], cookieAccounts = [], orders = [] } = params;
-  const serverCustomers = [...getServerCustomersInternal(), ...readDiskCustomers()];
+  const { dbProfiles = [], cookieAccounts = [], orders = [], includeFallback = true } = params;
+  const serverCustomers = includeFallback
+    ? [...getServerCustomersInternal(), ...readDiskCustomers()]
+    : [];
 
   const byKey = new Map<string, AdminCustomerView>();
 

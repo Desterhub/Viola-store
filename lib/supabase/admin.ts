@@ -11,7 +11,7 @@ export function createAdminClient() {
       persistSession: false,
     },
     global: {
-      fetch: createFastSupabaseFetch(900),
+      fetch: createFastSupabaseFetch(4000),
     },
   });
 }

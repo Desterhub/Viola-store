@@ -231,7 +231,7 @@ export async function POST(req: NextRequest) {
           .select("id, order_number")
           .single()
       ),
-      800,
+      3500,
       "Checkout DB insert timeout"
     ).catch((err) => ({ data: null, error: err }));
 

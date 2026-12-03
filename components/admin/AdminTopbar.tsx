@@ -13,6 +13,8 @@ export function AdminTopbar() {
   const router = useRouter();
   const { toggleSidebar } = useAdmin();
   const storeOrders = useAdminStore((s) => s.orders);
+  const dbConnected = useAdminStore((s) => s.dbConnected);
+  const dbStatus = useAdminStore((s) => s.dbStatus);
   const syncFromServer = useAdminStore((s) => s.syncFromServer);
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -120,8 +122,17 @@ export function AdminTopbar() {
         </form>
       </div>
 
-      {/* Right side: View Store + Notifications + Admin User Dropdown */}
+      {/* Right side: DB Sync Status + View Store + Notifications + Admin User Dropdown */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {dbConnected === false && (
+          <span
+            title={dbStatus || "Supabase database host is unreachable; temporary server fallback active"}
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
+            DB Offline (Temp Fallback)
+          </span>
+        )}
         {/* Quick link to public website */}
         <Link
           href="/"
